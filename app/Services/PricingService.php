@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Facility;
+use Carbon\CarbonInterface;
+
+class PricingService
+{
+    /** @return array{total:int, due_now:int, units:int} */
+    public function quote(Facility $facility, CarbonInterface $start, CarbonInterface $end, int $quantity, int $guests): array
+    {
+        $periods = match ($facility->price_unit) {
+            'night' => max(1, (int) $start->diffInDays($end)),
+            'day' => (int) $start->diffInDays($end) + 1,
+            'person' => $guests * ((int) $start->diffInDays($end) + 1),
+            default => 1,
+        };
+
+        $total = $facility->price * $periods * $quantity;
+        $dueNow = (int) ceil($total * $facility->deposit_percent / 100);
+
+        return ['total' => $total, 'due_now' => $dueNow, 'units' => $periods];
+    }
+}
