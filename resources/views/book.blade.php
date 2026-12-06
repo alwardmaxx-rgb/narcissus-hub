@@ -45,7 +45,7 @@
   </div>
 </main>
 <script>
-const api = p => '{{ url('/api') }}' + p;
+const api = p => '{{ request()->getBaseUrl() }}/api' + p;
 const fmt = n => Number(n).toLocaleString('ar-YE');
 const $ = id => document.getElementById(id);
 let facilities = [], wallets = [], booking = null;
