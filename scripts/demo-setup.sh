@@ -9,6 +9,11 @@ composer install --no-interaction --prefer-dist
 php artisan key:generate --force
 sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
 grep -q '^ADMIN_PASSWORD=.\+' .env || sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=demo12345/' .env
+if [ -n "${CODESPACE_NAME:-}" ]; then
+  url="https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
+  sed -i "s#^APP_URL=.*#APP_URL=${url}#" .env
+  grep -q '^TRUSTED_PROXIES=' .env || echo 'TRUSTED_PROXIES=*' >> .env
+fi
 touch database/database.sqlite
 php artisan migrate:fresh --force
 php artisan db:seed --force

@@ -9,6 +9,7 @@ use App\Services\Sms\SmsToGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($codespace = config('app.codespace_url')) {
+            URL::forceRootUrl($codespace);
+            URL::forceScheme('https');
+        }
+
         RateLimiter::for('public-booking', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }
 }
