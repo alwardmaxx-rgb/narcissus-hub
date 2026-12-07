@@ -20,6 +20,12 @@
 </div>
 
 <div class="card">
+  <h3 style="margin-top:0">تنبيهات الطاقم</h3>
+  <p class="muted">مهام التجهيز والتنظيف تظهر فوراً في <a href="{{ route('staff.tasks') }}">تطبيق الطاقم</a> مع تنبيه على الجوال وهو مفتوح.</p>
+  <label style="color:inherit"><input type="hidden" name="staff_sms" value="0"><input type="checkbox" name="staff_sms" value="1" style="width:auto" @checked($s['staff_sms']==='1')> أرسل أيضاً SMS للمشرفين وعمال النظافة (لمهام اليوم والغد، لمن لديه رقم جوال في المستخدمين، وكل رسالة تُحسب من الرصيد)</label>
+</div>
+
+<div class="card">
   <h3 style="margin-top:0">أرقام التواصل</h3>
   <div class="grid">
     <div><label>رقم التواصل (يظهر في رسائل SMS)</label><input name="contact_phone" dir="ltr" value="{{ old('contact_phone', $s['contact_phone']) }}" required></div>

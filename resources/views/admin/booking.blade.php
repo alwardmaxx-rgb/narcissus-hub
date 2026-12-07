@@ -13,6 +13,35 @@
   @if($booking->notes)<p><span class="muted">ملاحظات:</span> {{ $booking->notes }}</p>@endif
 </div>
 
+<div class="card">
+  <h3 style="margin-top:0">الغرف والتجهيز</h3>
+  @php($free = $booking->facility->rooms()->exists() ? app(\App\Services\HousekeepingService::class)->freeRooms($booking) : collect())
+  @if($booking->facility->rooms()->exists())
+    <p>الغرف المحجوزة لهذا الضيف:
+      @forelse($booking->rooms as $r)<span class="badge confirmed">{{ $r->number }} · {{ \App\Models\Room::STATUSES[$r->status] }}</span> @empty<span class="muted">لم تُحدد بعد (تُحدد تلقائياً عند التأكيد)</span>@endforelse
+    </p>
+    @if(auth()->user()->hasPermission('bookings.manage') && in_array($booking->status->value, ['pending_payment','under_review','confirmed']) && !$booking->checked_out_at)
+    <form method="post" action="{{ route('admin.bookings.rooms', $booking) }}" class="row">@csrf
+      <div><label>تغيير الغرف (حتى {{ $booking->quantity }})</label>
+        <select name="rooms[]" multiple size="4">@foreach($booking->rooms->merge($free)->unique('id')->sortBy('number') as $r)<option value="{{ $r->id }}" @selected($booking->rooms->contains($r))>{{ $r->number }} ({{ \App\Models\Room::STATUSES[$r->status] }})</option>@endforeach</select></div>
+      <div style="flex:0"><button class="secondary">حفظ الغرف</button></div>
+    </form>
+    @endif
+  @else
+    <p class="muted">هذا المرفق بلا أرقام غرف، تصل للطاقم مهمة تجهيز عامة. أضف الأرقام من صفحة «الغرف».</p>
+  @endif
+  @if($booking->tasks->isNotEmpty())
+  <table style="margin-top:10px"><tr><th>المهمة</th><th>اليوم</th><th>الحالة</th><th>المنفّذ</th></tr>
+    @foreach($booking->tasks as $t)<tr><td>{{ $t->title }}</td><td>{{ $t->due_date->format('m-d') }}</td><td>{{ \App\Models\StaffTask::STATUSES[$t->status] }}</td><td>{{ $t->doneBy?->name ?? $t->assignee?->name ?? '—' }}</td></tr>@endforeach
+  </table>
+  @endif
+  @if(auth()->user()->hasPermission('bookings.manage') && $booking->status->value === 'confirmed' && !$booking->checked_out_at)
+  <form method="post" action="{{ route('admin.bookings.checkout', $booking) }}" style="margin-top:10px">@csrf<button class="secondary">تسجيل خروج الضيف الآن (يرسل مهمة التنظيف)</button></form>
+  @elseif($booking->checked_out_at)
+  <p class="muted">خرج الضيف {{ $booking->checked_out_at->format('Y-m-d H:i') }}.</p>
+  @endif
+</div>
+
 @if(auth()->user()->hasPermission('bookings.manage'))
 <div class="card">
   <h3>الإدخال في eZee FrontDesk</h3>

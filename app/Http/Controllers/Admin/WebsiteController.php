@@ -25,6 +25,7 @@ class WebsiteController extends Controller
     {
         $data = $request->validate([
             'online_booking' => 'boolean',
+            'staff_sms' => 'boolean',
             'announcement_enabled' => 'boolean',
             'announcement_text' => 'nullable|string|max:200',
             'announcement_link' => ['nullable', 'string', 'max:200', 'regex:#^(/|https://)#'],
@@ -38,6 +39,7 @@ class WebsiteController extends Controller
         ]);
 
         $data['online_booking'] = $request->boolean('online_booking') ? '1' : '0';
+        $data['staff_sms'] = $request->boolean('staff_sms') ? '1' : '0';
         $data['announcement_enabled'] = $request->boolean('announcement_enabled') ? '1' : '0';
         Setting::put(array_map(fn ($v) => (string) $v, $data));
 

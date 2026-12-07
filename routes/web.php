@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\WebsiteController;
+use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
 
 // The hotel website itself is static HTML in public/ (served directly by Apache/LiteSpeed on Hostinger).
@@ -20,8 +21,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [AuthController::class, 'show'])->name('login');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
 
-    Route::middleware('auth')->group(function () {
-        Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+    Route::middleware(['auth', 'permission:admin.panel'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('calendar', [DashboardController::class, 'calendar'])->name('calendar');
 
@@ -32,6 +34,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('bookings/{booking}/cash', [BookingController::class, 'cash'])->name('bookings.cash');
             Route::post('bookings/{booking}/ezee', [BookingController::class, 'linkEzee'])->name('bookings.ezee');
             Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::post('bookings/{booking}/rooms', [BookingController::class, 'rooms'])->name('bookings.rooms');
+            Route::post('bookings/{booking}/checkout', [BookingController::class, 'checkOut'])->name('bookings.checkout');
         });
         Route::get('bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
 
@@ -51,10 +55,25 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('users', [SettingsController::class, 'users'])->name('users');
             Route::post('users', [SettingsController::class, 'storeUser'])->name('users.store');
             Route::post('users/{user}', [SettingsController::class, 'updateUser'])->name('users.update');
+            Route::get('rooms', [SettingsController::class, 'rooms'])->name('rooms');
+            Route::post('rooms', [SettingsController::class, 'storeRooms'])->name('rooms.store');
+            Route::post('rooms/{room}', [SettingsController::class, 'updateRoom'])->name('rooms.update');
             Route::get('website', [WebsiteController::class, 'edit'])->name('website');
             Route::post('website', [WebsiteController::class, 'update'])->name('website.update');
             Route::get('sms', [SettingsController::class, 'sms'])->name('sms');
             Route::post('sms/test', [SettingsController::class, 'testSms'])->middleware('throttle:5,1')->name('sms.test');
         });
     });
+});
+
+// Staff app (installable on the phone's home screen): housekeeping tasks and room board.
+Route::prefix('staff')->name('staff.')->middleware(['auth', 'permission:staff.app'])->group(function () {
+    Route::get('/', [StaffController::class, 'tasks'])->name('tasks');
+    Route::get('rooms', [StaffController::class, 'rooms'])->name('rooms');
+    Route::get('feed', [StaffController::class, 'feed'])->name('feed');
+    Route::post('tasks', [StaffController::class, 'store'])->name('tasks.store');
+    Route::post('tasks/{task}/start', [StaffController::class, 'start'])->name('tasks.start');
+    Route::post('tasks/{task}/done', [StaffController::class, 'done'])->name('tasks.done');
+    Route::post('tasks/{task}/assign', [StaffController::class, 'assign'])->name('tasks.assign');
+    Route::post('rooms/{room}/status', [StaffController::class, 'roomStatus'])->name('rooms.status');
 });

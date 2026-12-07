@@ -17,6 +17,7 @@ class BookingService
         private AvailabilityService $availability,
         private PricingService $pricing,
         private SmsService $sms,
+        private HousekeepingService $housekeeping,
     ) {}
 
     /**
@@ -81,6 +82,7 @@ class BookingService
     public function confirm(Booking $booking): void
     {
         $booking->update(['status' => BookingStatus::Confirmed, 'confirmed_at' => now(), 'hold_expires_at' => null]);
+        $this->housekeeping->onConfirmed($booking);
         $this->sms->paymentConfirmed($booking->fresh('facility'));
     }
 

@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\Wallet;
 use App\Services\BookingService;
+use App\Services\HousekeepingService;
 use App\Services\PaymentService;
 use App\Services\PricingService;
 use App\Services\Sms\SmsService;
@@ -34,7 +35,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking)
     {
-        $booking->load('facility', 'creator', 'payments.wallet', 'payments.reviewer', 'smsMessages');
+        $booking->load('rooms', 'tasks.assignee', 'tasks.doneBy', 'facility', 'creator', 'payments.wallet', 'payments.reviewer', 'smsMessages');
 
         return view('admin.booking', compact('booking'));
     }
@@ -47,10 +48,11 @@ class BookingController extends Controller
         return back()->with('ok', 'تم ربط الحجز برقم eZee.');
     }
 
-    public function cancel(Request $request, Booking $booking, SmsService $sms)
+    public function cancel(Request $request, Booking $booking, SmsService $sms, HousekeepingService $housekeeping)
     {
         $data = $request->validate(['reason' => 'required|string|max:200']);
         $booking->update(['status' => BookingStatus::Cancelled, 'notes' => trim($booking->notes."\nإلغاء: ".$data['reason'])]);
+        $housekeeping->onCancelled($booking);
         $sms->send($booking->guest_phone, 'cancelled', "تم إلغاء حجزك {$booking->code}: {$data['reason']}. للتواصل: ".\App\Models\Setting::get('contact_phone'), $booking);
 
         return back()->with('ok', 'تم إلغاء الحجز وإبلاغ الزائر.');
@@ -119,5 +121,30 @@ class BookingController extends Controller
         $payments->recordCash($booking, (int) $data['amount'], $request->user());
 
         return back()->with('ok', 'تم تسجيل الدفعة النقدية.');
+    }
+
+    /** Change which room(s) a booking holds. */
+    public function rooms(Request $request, Booking $booking, HousekeepingService $housekeeping)
+    {
+        $free = $housekeeping->freeRooms($booking)->pluck('id')->merge($booking->rooms()->pluck('rooms.id'));
+        $data = $request->validate(['rooms' => 'array|max:'.$booking->quantity, 'rooms.*' => ['integer', \Illuminate\Validation\Rule::in($free->all())]],
+            ['rooms.*.in' => 'هذه الغرفة محجوزة لضيف آخر في نفس الفترة.', 'rooms.max' => 'عدد الغرف أكبر من عدد الوحدات في الحجز.']);
+        $booking->rooms()->sync($data['rooms'] ?? []);
+        // Keep the prepare tasks pointing at the right rooms.
+        $booking->tasks()->active()->where('type', 'prepare')->update(['status' => 'cancelled']);
+        if ($booking->status === BookingStatus::Confirmed) {
+            $booking->tasks()->where('type', 'prepare')->where('status', 'cancelled')->delete();
+            $housekeeping->onConfirmed($booking->fresh());
+        }
+
+        return back()->with('ok', 'تم تحديث الغرف المحجوزة.');
+    }
+
+    public function checkOut(Booking $booking, HousekeepingService $housekeeping)
+    {
+        abort_unless($booking->status === BookingStatus::Confirmed, 422);
+        $housekeeping->checkOut($booking);
+
+        return back()->with('ok', 'تم تسجيل الخروج وأُرسلت مهمة التنظيف للموظفين.');
     }
 }

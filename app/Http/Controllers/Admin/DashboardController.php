@@ -43,6 +43,7 @@ class DashboardController extends Controller
                 'awaiting_ezee' => Booking::where('status', BookingStatus::Confirmed)->whereNull('ezee_reservation_no')->count(),
                 'revenue_today' => $revenue($today),
                 'revenue_month' => $revenue($today->startOfMonth()),
+                'staff_tasks' => \App\Models\StaffTask::active()->whereDate('due_date', '<=', $today)->count(),
                 'bookings_today' => Booking::whereDate('created_at', $today)->count(),
             ],
         ]);

@@ -23,6 +23,18 @@ class DemoSeeder extends Seeder
 
         Wallet::query()->each(fn (Wallet $w, int $i) => $w->update(['merchant_number' => '70000000'.$i, 'merchant_name' => 'فندق نارسس (تجريبي)', 'active' => true]));
 
+        // Room numbers so bookings hold real rooms and the staff app has a board.
+        foreach (Facility::whereIn('kind', ['room', 'chalet', 'package'])->get() as $facility) {
+            $numbers = match ($facility->kind) {
+                'room' => range(101, 100 + $facility->units),
+                'chalet' => array_map(fn ($i) => "C{$i}", range(1, $facility->units)),
+                default => array_map(fn ($i) => "H{$i}", range(1, $facility->units)),
+            };
+            foreach ($numbers as $n) {
+                \App\Models\Room::firstOrCreate(['facility_id' => $facility->id, 'number' => (string) $n]);
+            }
+        }
+
         // A few sample bookings so the dashboard and calendar are not empty.
         $room = Facility::where('kind', 'room')->first();
         $chalet = Facility::where('kind', 'chalet')->first();
@@ -43,8 +55,15 @@ class DemoSeeder extends Seeder
                 'status' => $status, 'confirmed_at' => $status === 'confirmed' ? now() : null,
             ]);
         }
+        foreach (\App\Models\Booking::where('status', 'confirmed')->get() as $booking) {
+            app(\App\Services\HousekeepingService::class)->onConfirmed($booking);
+        }
+        // Guests who already arrived: their rooms were prepared.
+        \App\Models\StaffTask::where('type', 'prepare')->whereDate('due_date', '<', today())->update(['status' => 'done', 'done_at' => now()]);
+        if (false) {
+        }
 
-        foreach ([['accountant', 'المحاسب التجريبي'], ['reception', 'الاستقبال التجريبي'], ['manager', 'مدير المرفق التجريبي']] as [$role, $name]) {
+        foreach ([['accountant', 'المحاسب التجريبي'], ['reception', 'الاستقبال التجريبي'], ['manager', 'مدير المرفق التجريبي'], ['supervisor', 'مشرف التدبير التجريبي'], ['housekeeping', 'عامل النظافة التجريبي']] as [$role, $name]) {
             User::firstOrCreate(['email' => "{$role}@demo.test"], ['name' => $name, 'role' => $role, 'password' => 'demo12345']);
         }
     }

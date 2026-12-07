@@ -17,4 +17,4 @@ php artisan db:seed --class=DemoSeeder --force
 echo
 echo "Ready. Run: php artisan serve --host=0.0.0.0 --port=8000"
 echo "Admin: admin@narcissussanaa.net / demo12345"
-echo "Accountant: accountant@demo.test / demo12345 · Reception: reception@demo.test / demo12345"
+echo "Accountant: accountant@demo.test · Reception: reception@demo.test · Staff app (/staff): housekeeping@demo.test, supervisor@demo.test — password demo12345"

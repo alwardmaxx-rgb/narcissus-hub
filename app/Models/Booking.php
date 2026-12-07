@@ -12,7 +12,7 @@ class Booking extends Model
     protected $fillable = [
         'code', 'source', 'created_by', 'facility_id', 'guest_name', 'guest_phone', 'start_date', 'end_date', 'quantity', 'guests',
         'total', 'amount_due_now', 'amount_paid', 'status', 'hold_expires_at', 'confirmed_at',
-        'ezee_reservation_no', 'arrival_reminder_sent_at', 'checkout_reminder_sent_at', 'notes',
+        'ezee_reservation_no', 'checked_out_at', 'arrival_reminder_sent_at', 'checkout_reminder_sent_at', 'notes',
     ];
 
     protected function casts(): array
@@ -23,6 +23,7 @@ class Booking extends Model
             'status' => BookingStatus::class,
             'hold_expires_at' => 'datetime',
             'confirmed_at' => 'datetime',
+            'checked_out_at' => 'datetime',
             'arrival_reminder_sent_at' => 'datetime',
             'checkout_reminder_sent_at' => 'datetime',
         ];
@@ -44,6 +45,16 @@ class Booking extends Model
     }
 
     public const SOURCES = ['website' => 'الموقع', 'phone' => 'هاتف', 'walkin' => 'حضور مباشر'];
+
+    public function rooms(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Room::class);
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(StaffTask::class);
+    }
 
     public function creator(): BelongsTo
     {

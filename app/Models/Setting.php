@@ -19,6 +19,7 @@ class Setting extends Model
 
     public const DEFAULTS = [
         'online_booking' => '1',
+        'staff_sms' => '0',
         'announcement_enabled' => '0',
         'announcement_text' => '',
         'announcement_link' => '',

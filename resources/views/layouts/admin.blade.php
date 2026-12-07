@@ -6,6 +6,7 @@
     <a href="{{ route('admin.dashboard') }}" @class(['on' => request()->routeIs('admin.dashboard')])>الرئيسية</a>
     <a href="{{ route('admin.bookings') }}" @class(['on' => request()->routeIs('admin.bookings*')])>الحجوزات</a>
     <a href="{{ route('admin.calendar') }}" @class(['on' => request()->routeIs('admin.calendar')])>التقويم</a>
+    @if(auth()->user()->hasPermission('staff.app'))<a href="{{ route('staff.tasks') }}">تطبيق الطاقم</a>@endif
     @if(auth()->user()->hasPermission('payments.review'))
       <a href="{{ route('admin.payments') }}" @class(['on' => request()->routeIs('admin.payments*')])>مراجعة الدفع
         @php($pending = \App\Models\Payment::where('status','submitted')->count())
@@ -14,6 +15,7 @@
     @endif
     @if(auth()->user()->hasPermission('settings.manage'))
       <a href="{{ route('admin.website') }}" @class(['on' => request()->routeIs('admin.website*')])>إدارة الموقع</a>
+      <a href="{{ route('admin.rooms') }}" @class(['on' => request()->routeIs('admin.rooms*')])>الغرف</a>
       <a href="{{ route('admin.facilities') }}" @class(['on' => request()->routeIs('admin.facilities*')])>المرافق والأسعار</a>
       <a href="{{ route('admin.wallets') }}" @class(['on' => request()->routeIs('admin.wallets*')])>المحافظ</a>
       <a href="{{ route('admin.users') }}" @class(['on' => request()->routeIs('admin.users*')])>المستخدمون</a>
