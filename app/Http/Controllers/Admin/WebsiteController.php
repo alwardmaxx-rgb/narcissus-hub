@@ -4,21 +4,59 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\SiteEditor;
+use InvalidArgumentException;
 use Illuminate\Http\Request;
 
 class WebsiteController extends Controller
 {
-    public function edit()
+    public function edit(SiteEditor $editor)
     {
-        $pages = collect(glob(public_path('{index.html,*/index.html,*/*/index.html}'), GLOB_BRACE))
-            ->map(function ($file) {
-                preg_match('#<title>(.*?)</title>#s', file_get_contents($file), $m);
-                $path = '/'.ltrim(str_replace([public_path(), 'index.html'], '', $file), '/');
+        return view('admin.website', ['s' => Setting::all_values(), 'pages' => $editor->pages()]);
+    }
 
-                return ['path' => $path, 'title' => html_entity_decode($m[1] ?? $path)];
-            })->sortBy('path')->values();
+    public function page(Request $request, SiteEditor $editor)
+    {
+        try {
+            return view('admin.website-page', ['page' => $editor->load((string) $request->query('path'))]);
+        } catch (InvalidArgumentException) {
+            abort(404);
+        }
+    }
 
-        return view('admin.website', ['s' => Setting::all_values(), 'pages' => $pages]);
+    public function savePage(Request $request, SiteEditor $editor)
+    {
+        $request->validate([
+            'path' => 'required|string',
+            'title' => 'nullable|string|max:160',
+            'description' => 'nullable|string|max:320',
+            'texts' => 'array', 'texts.*' => 'nullable|string|max:3000',
+            'images' => 'array', 'images.*.alt' => 'nullable|string|max:200',
+            'images.*.file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ], ['images.*.file.image' => 'الملف يجب أن يكون صورة.', 'images.*.file.max' => 'حجم الصورة أكبر من 5 ميجابايت.']);
+
+        try {
+            $images = [];
+            foreach (array_unique(array_merge(array_keys($request->input('images', [])), array_keys($request->file('images', [])))) as $i) {
+                $images[$i] = ['alt' => $request->input("images.$i.alt"), 'file' => $request->file("images.$i.file")];
+            }
+            $changed = $editor->save($request->input('path'), $request->input('title'), $request->input('description'), $request->input('texts', []), $images);
+        } catch (InvalidArgumentException) {
+            abort(404);
+        }
+
+        return back()->with('ok', $changed ? "تم حفظ {$changed} تعديل، وظهر على الموقع." : 'لم يتغير شيء.');
+    }
+
+    public function undoPage(Request $request, SiteEditor $editor)
+    {
+        try {
+            $done = $editor->undo((string) $request->input('path'));
+        } catch (InvalidArgumentException) {
+            abort(404);
+        }
+
+        return back()->with('ok', $done ? 'تم التراجع عن آخر حفظ.' : 'لا توجد نسخة سابقة.');
     }
 
     public function update(Request $request)

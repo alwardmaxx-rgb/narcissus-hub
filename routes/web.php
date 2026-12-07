@@ -60,6 +60,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('rooms/{room}', [SettingsController::class, 'updateRoom'])->name('rooms.update');
             Route::get('website', [WebsiteController::class, 'edit'])->name('website');
             Route::post('website', [WebsiteController::class, 'update'])->name('website.update');
+            Route::get('website/page', [WebsiteController::class, 'page'])->name('website.page');
+            Route::post('website/page', [WebsiteController::class, 'savePage'])->name('website.page.save');
+            Route::post('website/page/undo', [WebsiteController::class, 'undoPage'])->name('website.page.undo');
             Route::get('sms', [SettingsController::class, 'sms'])->name('sms');
             Route::post('sms/test', [SettingsController::class, 'testSms'])->middleware('throttle:5,1')->name('sms.test');
         });

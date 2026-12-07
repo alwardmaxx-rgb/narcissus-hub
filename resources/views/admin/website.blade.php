@@ -37,10 +37,10 @@
 
 <div class="card">
   <h3 style="margin-top:0">صفحات الموقع</h3>
-  <p class="muted">نصوص الصفحات وصورها في ملفات <code>public/…/index.html</code> في المستودع. تعديلها من اللوحة هو الخطوة التالية.</p>
-  <table><tr><th>الصفحة</th><th>العنوان</th></tr>
-  @foreach($pages as $p)<tr><td><a href="{{ $p['path'] }}" target="_blank" dir="ltr">{{ $p['path'] }}</a></td><td>{{ $p['title'] }}</td></tr>@endforeach
-  <tr><td><a href="/booking" target="_blank" dir="ltr">/booking</a></td><td>صفحة الحجز والدفع</td></tr>
+  <p class="muted">اضغط «تعديل» لتغيير نصوص الصفحة وصورها وعنوانها في جوجل. يظهر التعديل على الموقع فور الحفظ، ويمكنك التراجع عن آخر حفظ.</p>
+  <table><tr><th>الصفحة</th><th>العنوان</th><th></th></tr>
+  @foreach($pages as $p)<tr><td><a href="{{ $p['path'] }}" target="_blank" dir="ltr">{{ $p['path'] }}</a></td><td>{{ $p['title'] }}</td><td><a class="btn" href="{{ route('admin.website.page', ['path' => $p['path']]) }}">تعديل</a></td></tr>@endforeach
+  <tr><td><a href="/booking" target="_blank" dir="ltr">/booking</a></td><td>صفحة الحجز والدفع</td><td class="muted">جزء من النظام</td></tr>
   </table>
 </div>
 @endsection
