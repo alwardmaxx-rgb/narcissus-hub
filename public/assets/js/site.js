@@ -124,3 +124,22 @@
   /* year */
   d.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
+
+/* Announcement bar, managed from /admin/website */
+(function () {
+  if (!window.fetch) return;
+  fetch('/api/site', { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+    if (!s || !s.announcement) return;
+    var bar = document.createElement(s.announcement.link ? 'a' : 'div');
+    bar.className = 'ann';
+    bar.textContent = s.announcement.text;
+    if (s.announcement.link) bar.href = s.announcement.link;
+    bar.style.cssText = 'display:block;position:relative;z-index:60;background:#b8924f;color:#fff;text-align:center;padding:9px 14px;font-weight:700;font-size:15px;text-decoration:none';
+    document.body.insertBefore(bar, document.body.firstChild);
+    var hdr = document.querySelector('.hdr');
+    if (hdr && getComputedStyle(hdr).position === 'fixed') {
+      var h = bar.offsetHeight; hdr.style.top = h + 'px';
+      addEventListener('scroll', function () { hdr.style.top = Math.max(0, h - scrollY) + 'px'; }, { passive: true });
+    }
+  }).catch(function () {});
+})();

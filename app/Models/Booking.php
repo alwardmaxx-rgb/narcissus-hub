@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Booking extends Model
 {
     protected $fillable = [
-        'code', 'facility_id', 'guest_name', 'guest_phone', 'start_date', 'end_date', 'quantity', 'guests',
+        'code', 'source', 'created_by', 'facility_id', 'guest_name', 'guest_phone', 'start_date', 'end_date', 'quantity', 'guests',
         'total', 'amount_due_now', 'amount_paid', 'status', 'hold_expires_at', 'confirmed_at',
         'ezee_reservation_no', 'arrival_reminder_sent_at', 'checkout_reminder_sent_at', 'notes',
     ];
@@ -41,6 +41,13 @@ class Booking extends Model
     public function smsMessages(): HasMany
     {
         return $this->hasMany(SmsMessage::class)->latest();
+    }
+
+    public const SOURCES = ['website' => 'الموقع', 'phone' => 'هاتف', 'walkin' => 'حضور مباشر'];
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function remaining(): int

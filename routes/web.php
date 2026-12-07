@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 // The hotel website itself is static HTML in public/ (served directly by Apache/LiteSpeed on Hostinger).
@@ -20,14 +22,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware('auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
-        Route::redirect('/', '/admin/bookings');
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('calendar', [DashboardController::class, 'calendar'])->name('calendar');
 
         Route::get('bookings', [BookingController::class, 'index'])->name('bookings');
-        Route::get('bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
         Route::middleware('permission:bookings.manage')->group(function () {
+            Route::get('bookings/new', [BookingController::class, 'create'])->name('bookings.create');
+            Route::post('bookings/new', [BookingController::class, 'store'])->name('bookings.store');
+            Route::post('bookings/{booking}/cash', [BookingController::class, 'cash'])->name('bookings.cash');
             Route::post('bookings/{booking}/ezee', [BookingController::class, 'linkEzee'])->name('bookings.ezee');
             Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
         });
+        Route::get('bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
 
         Route::middleware('permission:payments.review')->group(function () {
             Route::get('payments', [PaymentController::class, 'index'])->name('payments');
@@ -45,6 +51,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('users', [SettingsController::class, 'users'])->name('users');
             Route::post('users', [SettingsController::class, 'storeUser'])->name('users.store');
             Route::post('users/{user}', [SettingsController::class, 'updateUser'])->name('users.update');
+            Route::get('website', [WebsiteController::class, 'edit'])->name('website');
+            Route::post('website', [WebsiteController::class, 'update'])->name('website.update');
             Route::get('sms', [SettingsController::class, 'sms'])->name('sms');
             Route::post('sms/test', [SettingsController::class, 'testSms'])->middleware('throttle:5,1')->name('sms.test');
         });

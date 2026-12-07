@@ -19,8 +19,11 @@ class BookingService
         private SmsService $sms,
     ) {}
 
-    /** Create a website booking that holds its units until payment or expiry. */
-    public function hold(Facility $facility, array $data): Booking
+    /**
+     * Create a booking that holds its units until payment or expiry.
+     * Staff bookings pass source/created_by, and notify=false when they settle payment on the spot.
+     */
+    public function hold(Facility $facility, array $data, bool $notify = true): Booking
     {
         $start = CarbonImmutable::parse($data['start_date'])->startOfDay();
         $end = $facility->isNightly()
@@ -51,6 +54,8 @@ class BookingService
 
             return Booking::create([
                 'code' => $this->newCode(),
+                'source' => $data['source'] ?? 'website',
+                'created_by' => $data['created_by'] ?? null,
                 'facility_id' => $facility->id,
                 'guest_name' => $data['guest_name'],
                 'guest_phone' => $data['guest_phone'],
@@ -66,7 +71,9 @@ class BookingService
             ]);
         });
 
-        $this->sms->paymentRequest($booking);
+        if ($notify) {
+            $this->sms->paymentRequest($booking);
+        }
 
         return $booking;
     }

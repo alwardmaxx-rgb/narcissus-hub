@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Facility;
+use App\Models\Setting;
 use App\Models\Wallet;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
@@ -16,9 +17,25 @@ use Illuminate\Http\Request;
 
 class PublicBookingController extends Controller
 {
+    /** Small public settings used by every website page (announcement bar) and the booking page. */
+    public function site(): JsonResponse
+    {
+        $s = Setting::all_values();
+
+        return response()->json([
+            'online_booking' => $s['online_booking'] === '1',
+            'booking_notice' => $s['booking_notice'] ?: null,
+            'announcement' => $s['announcement_enabled'] === '1' && $s['announcement_text']
+                ? ['text' => $s['announcement_text'], 'link' => $s['announcement_link'] ?: null] : null,
+            'whatsapp' => $s['whatsapp'],
+        ])->header('Cache-Control', 'public, max-age=60');
+    }
+
     public function facilities(): JsonResponse
     {
         return response()->json([
+            'online_booking' => Setting::onlineBooking(),
+            'booking_notice' => Setting::get('booking_notice') ?: null,
             'facilities' => Facility::where('active', true)->orderBy('kind')->get()
                 ->map(fn (Facility $f) => [
                     'id' => $f->id, 'kind' => $f->kind, 'kind_label' => Facility::KINDS[$f->kind] ?? $f->kind,
@@ -55,6 +72,7 @@ class PublicBookingController extends Controller
 
     public function store(Request $request, BookingService $bookings): JsonResponse
     {
+        abort_unless(Setting::onlineBooking(), 422, 'الحجز من الموقع متوقف مؤقتاً. تواصل معنا عبر واتساب أو الهاتف.');
         $request->merge(['guest_phone' => preg_replace('/[\s\-()]/', '', (string) $request->input('guest_phone'))]);
         $data = $request->validate([
             'facility_id' => 'required|exists:facilities,id',

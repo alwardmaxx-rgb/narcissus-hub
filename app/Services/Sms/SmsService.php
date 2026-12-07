@@ -59,7 +59,7 @@ class SmsService
     public function paymentRejected(Booking $booking, string $reason): SmsMessage
     {
         return $this->send($booking->guest_phone, 'payment_rejected',
-            "عذراً، لم نتمكن من تأكيد الدفع لحجزك {$booking->code}: {$reason}. للتواصل: ".config('hotel.phone'), $booking);
+            "عذراً، لم نتمكن من تأكيد الدفع لحجزك {$booking->code}: {$reason}. للتواصل: ".\App\Models\Setting::get('contact_phone'), $booking);
     }
 
     public function holdExpired(Booking $booking): SmsMessage

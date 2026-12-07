@@ -30,6 +30,7 @@
  <div class="bform">
   <div class="steps" aria-hidden="true"><span id="st1" class="on">١ · الحجز</span><span id="st2">٢ · الدفع</span><span id="st3">٣ · التأكيد</span></div>
 
+  <div id="notice" class="paybox" hidden style="margin-top:0"></div>
   {{-- Step 1: choose and hold --}}
   <div id="step-choose">
    <h2 class="display" style="font-size:30px;margin-bottom:18px">ماذا تريد أن تحجز؟</h2>
@@ -121,6 +122,8 @@ function pickFromType(type) {
 async function init() {
   const data = await call('/facilities');
   facilities = data.facilities; wallets = data.wallets;
+  if (data.booking_notice) { $('notice').textContent = data.booking_notice; $('notice').hidden = false; }
+  if (!data.online_booking && !qs.get('code')) facilities = [];
   if (!facilities.length) { showErr($('err1'), 'الحجز من الموقع غير متاح حالياً. تواصل معنا عبر واتساب أو الهاتف.'); return; }
   $('facility').innerHTML = facilities.map(f => `<option value="${f.id}">${esc(f.kind_label)} · ${esc(f.name)}</option>`).join('');
   $('wallet').innerHTML = wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');

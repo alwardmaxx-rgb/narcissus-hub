@@ -26,7 +26,7 @@
 @yield('main')
 </main>
 @include('site.footer')
-<script src="/assets/js/site.js?v=1" defer></script>
+<script src="/assets/js/site.js?v=2" defer></script>
 @stack('scripts')
 </body>
 </html>
