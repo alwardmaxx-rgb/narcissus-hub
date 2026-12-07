@@ -12,7 +12,12 @@ grep -q '^ADMIN_PASSWORD=.\+' .env || sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWOR
 if [ -n "${CODESPACE_NAME:-}" ]; then
   url="https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
   sed -i "s#^APP_URL=.*#APP_URL=${url}#" .env
-  grep -q '^TRUSTED_PROXIES=' .env || echo 'TRUSTED_PROXIES=*' >> .env
+  sed -i '/^CODESPACE_NAME=/d;/^GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=/d;/^TRUSTED_PROXIES=/d' .env
+  {
+    echo "CODESPACE_NAME=${CODESPACE_NAME}"
+    echo "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
+    echo 'TRUSTED_PROXIES=*'
+  } >> .env
 fi
 touch database/database.sqlite
 php artisan migrate:fresh --force
