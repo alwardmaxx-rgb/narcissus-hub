@@ -60,8 +60,6 @@ class DemoSeeder extends Seeder
         }
         // Guests who already arrived: their rooms were prepared.
         \App\Models\StaffTask::where('type', 'prepare')->whereDate('due_date', '<', today())->update(['status' => 'done', 'done_at' => now()]);
-        if (false) {
-        }
 
         foreach ([['accountant', 'المحاسب التجريبي'], ['reception', 'الاستقبال التجريبي'], ['manager', 'مدير المرفق التجريبي'], ['supervisor', 'مشرف التدبير التجريبي'], ['housekeeping', 'عامل النظافة التجريبي']] as [$role, $name]) {
             User::firstOrCreate(['email' => "{$role}@demo.test"], ['name' => $name, 'role' => $role, 'password' => 'demo12345']);
