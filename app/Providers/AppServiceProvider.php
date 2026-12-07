@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Sms\HttpGateway;
 use App\Services\Sms\LogGateway;
 use App\Services\Sms\SmsGateway;
+use App\Services\Sms\SmsToGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,9 +15,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(SmsGateway::class, fn () => config('sms.driver') === 'http'
-            ? new HttpGateway(config('sms.http'))
-            : new LogGateway);
+        $this->app->bind(SmsGateway::class, fn () => match (config('sms.driver')) {
+            'smsto' => new SmsToGateway(config('sms.smsto')),
+            'http' => new HttpGateway(config('sms.http')),
+            default => new LogGateway,
+        });
     }
 
     public function boot(): void

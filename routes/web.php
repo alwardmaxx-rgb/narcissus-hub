@@ -6,9 +6,13 @@ use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\SettingsController;
 use Illuminate\Support\Facades\Route;
 
-// Public booking page (can also be embedded in narcissussanaa.net with an iframe or linked to).
-Route::view('/', 'book')->name('book');
-Route::view('/book', 'book');
+// The hotel website itself is static HTML in public/ (served directly by Apache/LiteSpeed on Hostinger).
+// The home page is routed here only so `php artisan serve` (Codespaces) shows it too.
+Route::get('/', fn () => response(file_get_contents(public_path('index.html')))->header('Content-Type', 'text/html; charset=UTF-8'));
+
+// Direct booking with wallet payment, in the website's own design.
+Route::view('/booking', 'book')->name('book');
+Route::permanentRedirect('/book', '/booking');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [AuthController::class, 'show'])->name('login');
@@ -42,6 +46,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('users', [SettingsController::class, 'storeUser'])->name('users.store');
             Route::post('users/{user}', [SettingsController::class, 'updateUser'])->name('users.update');
             Route::get('sms', [SettingsController::class, 'sms'])->name('sms');
+            Route::post('sms/test', [SettingsController::class, 'testSms'])->middleware('throttle:5,1')->name('sms.test');
         });
     });
 });

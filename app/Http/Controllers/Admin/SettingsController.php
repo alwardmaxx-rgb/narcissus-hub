@@ -7,6 +7,7 @@ use App\Models\Facility;
 use App\Models\SmsMessage;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Services\Sms\SmsService;
 use App\Services\Wallets\WalletRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -96,5 +97,19 @@ class SettingsController extends Controller
     public function sms()
     {
         return view('admin.sms', ['messages' => SmsMessage::latest()->paginate(50)]);
+    }
+
+    /** Sends one message through the configured provider so the admin can check the connection. */
+    public function testSms(Request $request, SmsService $sms)
+    {
+        $data = $request->validate(
+            ['phone' => ['required', 'string', 'regex:/^(\+?967|00967)?0?7\d{8}$/']],
+            ['phone.regex' => 'أدخل رقم جوال يمني صحيح يبدأ بـ 7.'],
+        );
+        $message = $sms->send($data['phone'], 'test', 'رسالة تجريبية من '.config('hotel.name').'. الربط مع مزوّد الرسائل يعمل.');
+
+        return back()->with('ok', $message->status === 'sent'
+            ? 'أُرسلت الرسالة التجريبية إلى '.$message->to.'.'
+            : 'فشل الإرسال: '.\Illuminate\Support\Str::limit((string) $message->provider_response, 200));
     }
 }

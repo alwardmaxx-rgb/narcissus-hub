@@ -4,11 +4,24 @@
 
 المخطط الكامل: https://claude.ai/artifact/HtVWy6gRxLvstELEKYR2RV
 
-## ما يعمل الآن
+## الموقع + الحجز في مشروع واحد
+
+موقع الفندق narcissussanaa.net (صفحات HTML ثابتة) صار داخل `public/`، ونظام الحجز والدفع والرسائل يعمل معه في نفس المشروع:
+
+| الرابط | ما هو |
+| --- | --- |
+| `/` و`/rooms/` و`/chalets/` ... | صفحات الموقع كما هي (يخدمها Apache/LiteSpeed مباشرة بدون PHP) |
+| `/booking` | صفحة الحجز الجديدة بتصميم الموقع: سعر وتوفر فوري، حجز مؤقت، دفع بالمحفظة برقم العملية |
+| `/admin` | لوحة الإدارة |
+
+- كل أزرار «احجز الآن» في الموقع وشريط الحجز السريع في الرئيسية تفتح `/booking` وتملأ النوع والتواريخ تلقائياً.
+- الرابط القديم `/booking/` يُحوَّل إلى `/booking`، وروابط ووردبريس القديمة محفوظة في `public/.htaccess`.
+- لتعديل نص في الموقع: عدّل ملف `public/<الصفحة>/index.html`. رأس وتذييل صفحة الحجز في `resources/views/site/`.
+
 
 | الجزء | المسار |
 | --- | --- |
-| صفحة الحجز للزائر | `/` أو `/book` (يمكن ربطها من narcissussanaa.net أو تضمينها بـ iframe) |
+| صفحة الحجز للزائر | `/booking` |
 | واجهة API للموقع | `GET /api/facilities` · `GET /api/quote` · `POST /api/bookings` · `GET /api/bookings/{code}` · `POST /api/bookings/{code}/payments` |
 | لوحة الإدارة | `/admin` (الحجوزات، مراجعة الدفع، المرافق والأسعار، المحافظ، المستخدمون، سجل الرسائل) |
 | المهام المجدولة | إلغاء الحجوزات غير المدفوعة بعد المهلة (كل دقيقة) · تذكير الوصول والخروج (كل 15 دقيقة) |
@@ -36,7 +49,7 @@
 1. من صفحة المستودع: زر **Code** ← تبويب **Codespaces** ← **Create codespace on main**.
 2. انتظر حتى ينتهي الإعداد (بضع دقائق أول مرة): يثبّت المكتبات وينشئ قاعدة بيانات تجريبية بأسعار ومحافظ وهمية.
 3. يفتح الموقع تلقائياً على المنفذ 8000 (أو من تبويب **Ports**).
-   - صفحة الحجز: `/`
+   - الموقع: `/` · صفحة الحجز: `/booking`
    - اللوحة: `/admin` · المدير `admin@narcissussanaa.net` · المحاسب `accountant@demo.test` · الاستقبال `reception@demo.test` · كلمة المرور لكلها `demo12345`
 4. رسائل SMS لا تُرسل فعلياً في التجربة: تظهر في `/admin/sms`.
 5. أوقف الـ Codespace بعد التجربة حتى لا يستهلك ساعاتك المجانية.
@@ -58,8 +71,8 @@ php artisan test
 
 ## النشر على Hostinger (الاستضافة المشتركة تكفي للمرحلة الأولى)
 
-1. أنشئ نطاقاً فرعياً مثل `book.narcissussanaa.net` وقاعدة بيانات MySQL من hPanel.
-2. ارفع المشروع خارج `public_html`، واجعل جذر النطاق الفرعي يشير إلى مجلد `public` (أو اربط `public_html` بـ `public`).
+1. أنشئ قاعدة بيانات MySQL من hPanel، وخذ نسخة احتياطية من `public_html` الحالي.
+2. ارفع المشروع خارج `public_html`، واجعل جذر النطاق يشير إلى مجلد `public` (أو اربط `public_html` بـ `public`). للتجربة أولاً يمكن استخدام نطاق فرعي مثل `test.narcissussanaa.net`.
 3. عبر SSH: `composer install --no-dev --optimize-autoloader`، ثم انسخ `.env.example` إلى `.env` واضبط:
    `APP_ENV=production`، `APP_DEBUG=false`، `APP_URL`، `DB_CONNECTION=mysql` وبيانات القاعدة، `ADMIN_PASSWORD`.
 4. `php artisan key:generate && php artisan migrate --force --seed && php artisan config:cache && php artisan route:cache && php artisan view:cache`
@@ -69,6 +82,14 @@ php artisan test
 
 ## ربط مزوّد SMS
 
+### المزوّد المربوط الآن: SMS.to
+1. أنشئ حساباً في https://sms.to (يعطي رصيداً تجريبياً مجانياً) وانسخ مفتاح API من لوحته.
+2. في `.env`: `SMS_DRIVER=smsto` و`SMSTO_API_KEY=<المفتاح>` و`SMS_SENDER=NARCISS` (11 حرفاً لاتينياً كحد أقصى، ويحتاج موافقة المزوّد لليمن).
+3. `php artisan config:clear`، ثم من `/admin/sms` أرسل رسالة تجريبية لجوالك.
+
+في Codespaces: من إعدادات حسابك في GitHub ← Codespaces ← Secrets أضف `SMS_DRIVER` بقيمة `smsto` و`SMSTO_API_KEY`، واسمح بهما لهذا المستودع، ثم أعد تشغيل الـ Codespace. لا تكتب المفتاح في أي ملف يُرفع إلى GitHub.
+
+### مزوّد يمني محلي لاحقاً (بدون تعديل كود)
 عند اختيار المزوّد، ضع في `.env`:
 `SMS_DRIVER=http`، و`SMS_URL`، وبيانات الدخول، وأسماء الحقول كما في وثائق المزوّد (`SMS_FIELD_*`)، و`SMS_SUCCESS_CONTAINS` إن كان المزوّد يرجع نصاً عند النجاح.
 كل رسالة تُسجَّل في `/admin/sms` مع رد المزوّد.
