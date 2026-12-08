@@ -46,6 +46,12 @@
    <div class="grid2" style="margin-top:18px">
     <label class="fld"><span>الاسم الكامل</span><input id="name" autocomplete="name" placeholder="اكتب اسمك"></label>
     <label class="fld"><span>رقم الجوال (تصلك عليه الرسائل)</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="7xxxxxxxx" dir="ltr"></label>
+    <label class="fld"><span>كود خصم (إن وُجد)</span><input id="coupon" dir="ltr" autocomplete="off" placeholder="NRXXXXXX" style="text-transform:uppercase"></label>
+    <div class="fld" id="wedding-box" hidden style="align-self:end">
+     <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:700;font-size:14.5px"><input type="checkbox" id="is-groom" style="width:auto"> 💍 عريس أو عروس؟</label>
+     <input type="date" id="wedding-date" hidden style="margin-top:6px">
+     <small class="note" id="wedding-note" style="display:block;margin-top:4px"></small>
+    </div>
     <label class="fld full"><span>ملاحظات أو طلبات خاصة</span><textarea id="notes" rows="3" placeholder="مثال: تزيين غرفة عرسان، سرير إضافي، وقت الوصول..."></textarea></label>
    </div>
    <div id="err1" class="berr" hidden></div>
@@ -108,7 +114,10 @@ async function call(path, opts = {}) {
 }
 function showErr(el, msg) { el.textContent = msg; el.hidden = !msg; }
 function current() { return facilities.find(f => f.id == $('facility').value); }
-function iso(d) { return d.toISOString().slice(0, 10); }
+// Dates as the hotel's calendar sees them (Sana'a time), never the UTC date of toISOString().
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const hotelToday = '{{ today()->toDateString() }}';
 
 // Links from the rest of the site pass ?type=<room type text> and the quick-booking bar adds checkin/checkout/guests.
 function pickFromType(type) {
@@ -122,6 +131,11 @@ function pickFromType(type) {
 async function init() {
   const data = await call('/facilities');
   facilities = data.facilities; wallets = data.wallets;
+  if (data.occasions) {
+    $('wedding-box').hidden = false;
+    $('wedding-note').textContent = `سجّل تاريخ زواجك ونذكّرك بذكراه كل عام، مع هدية خصم ${data.occasions.percent}% من إدارة نارسس.`;
+  }
+  if (qs.get('coupon')) $('coupon').value = qs.get('coupon').toUpperCase();
   if (data.booking_notice) { $('notice').textContent = data.booking_notice; $('notice').hidden = false; }
   if (!data.online_booking && !qs.get('code')) facilities = [];
   if (!facilities.length) { showErr($('err1'), 'الحجز من الموقع غير متاح حالياً. تواصل معنا عبر واتساب أو الهاتف.'); return; }
@@ -130,7 +144,7 @@ async function init() {
   $('wallets').innerHTML = '<tr><th>المحفظة</th><th>رقم التاجر</th><th>باسم</th></tr>' +
     wallets.map(w => `<tr><td>${esc(w.name)}</td><td><b>${esc(w.merchant_number)}</b></td><td>${esc(w.merchant_name)}</td></tr>`).join('');
 
-  const today = iso(new Date());
+  const today = hotelToday;
   $('start').min = $('end').min = today;
   $('start').value = qs.get('checkin') >= today ? qs.get('checkin') : today;
   if (qs.get('checkout') > $('start').value) $('end').value = qs.get('checkout');
@@ -148,7 +162,7 @@ function onFacility() {
   $('end-wrap').hidden = f.price_unit !== 'night';
   $('start-label').textContent = f.price_unit === 'night' ? 'تاريخ الوصول' : 'التاريخ';
   if (f.price_unit === 'night' && (!$('end').value || $('end').value <= $('start').value)) {
-    const d = new Date($('start').value); d.setDate(d.getDate() + 1); $('end').value = iso(d);
+    const d = parseDay($('start').value); d.setDate(d.getDate() + 1); $('end').value = iso(d);
   }
   quote();
 }
@@ -159,10 +173,13 @@ function quote() {
     const f = current(); if (!f || !$('start').value) return;
     const q = new URLSearchParams({facility_id: f.id, start_date: $('start').value, quantity: $('quantity').value, guests: $('guests').value});
     if (f.price_unit === 'night') q.set('end_date', $('end').value);
+    if ($('coupon').value.trim()) { q.set('coupon_code', $('coupon').value.trim()); q.set('guest_phone', $('phone').value); }
     try {
       const r = await call('/quote?' + q);
+      const disc = r.discount > 0 ? `<span style="text-decoration:line-through;color:var(--muted)">${fmt(r.subtotal)}</span> ` : '';
+      const cmsg = r.coupon ? (r.coupon.valid ? ` <span style="color:#1a7f37">✓ خصم ${r.coupon.percent}%</span>` : ` <span style="color:#8a2a1f">${esc(r.coupon.message)}</span>`) : '';
       $('quote').innerHTML = r.available
-        ? `الإجمالي: <b>${fmt(r.total)}</b> ريال · المطلوب الآن: <b>${fmt(r.due_now)}</b> ريال`
+        ? `الإجمالي: ${disc}<b>${fmt(r.total)}</b> ريال · المطلوب الآن: <b>${fmt(r.due_now)}</b> ريال${cmsg}`
         : '<span style="color:#8a2a1f">لا يوجد توفر في هذه التواريخ. جرّب تاريخاً آخر أو تواصل معنا.</span>';
       $('reserve').disabled = !r.available;
     } catch (e) { $('quote').textContent = e.message; $('reserve').disabled = true; }
@@ -170,7 +187,8 @@ function quote() {
 }
 $('facility').addEventListener('change', onFacility);
 $('start').addEventListener('input', () => { const f = current(); if (f && f.price_unit === 'night' && $('end').value <= $('start').value) onFacility(); else quote(); });
-['end', 'quantity', 'guests'].forEach(id => $(id).addEventListener('input', quote));
+['end', 'quantity', 'guests', 'coupon', 'phone'].forEach(id => $(id).addEventListener('input', quote));
+$('is-groom').addEventListener('change', () => { $('wedding-date').hidden = !$('is-groom').checked; });
 
 $('reserve').onclick = async () => {
   showErr($('err1'), ''); $('reserve').disabled = true;
@@ -179,6 +197,8 @@ $('reserve').onclick = async () => {
     booking = await call('/bookings', {method: 'POST', body: JSON.stringify({
       facility_id: f.id, start_date: $('start').value, end_date: f.price_unit === 'night' ? $('end').value : $('start').value,
       quantity: +$('quantity').value, guests: +$('guests').value, guest_name: $('name').value, guest_phone: $('phone').value, notes: $('notes').value,
+      coupon_code: $('coupon').value.trim() || null,
+      wedding_date: $('is-groom').checked && $('wedding-date').value ? $('wedding-date').value : null,
     })});
     history.replaceState(null, '', '?code=' + encodeURIComponent(booking.code));
     if (typeof gtag === 'function') gtag('event', 'booking_hold', {facility: f.name});

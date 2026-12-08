@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Models\Coupon;
+use App\Models\Occasion;
 use App\Models\Facility;
 use App\Services\Sms\SmsService;
 use Carbon\CarbonImmutable;
@@ -51,9 +53,18 @@ class BookingService
                 throw ValidationException::withMessages(['start_date' => 'عذراً، لا يوجد توفر في هذه التواريخ.']);
             }
 
-            $quote = $this->pricing->quote($facility, $start, $end, $quantity, $guests);
+            // A gift code (anniversary discount) only works for the guest's own phone number, once.
+            $coupon = null;
+            if (filled($data['coupon_code'] ?? null)) {
+                $coupon = Coupon::usable($data['coupon_code'], $data['guest_phone'])
+                    ?? throw ValidationException::withMessages(['coupon_code' => 'كود الخصم غير صالح أو منتهي أو لرقم جوال آخر.']);
+                $coupon = Coupon::whereKey($coupon->id)->whereNull('used_at')->lockForUpdate()->first()
+                    ?? throw ValidationException::withMessages(['coupon_code' => 'كود الخصم مستخدم من قبل.']);
+            }
 
-            return Booking::create([
+            $quote = $this->pricing->quote($facility, $start, $end, $quantity, $guests, $coupon?->percent ?? 0);
+
+            $booking = Booking::create([
                 'code' => $this->newCode(),
                 'source' => $data['source'] ?? 'website',
                 'created_by' => $data['created_by'] ?? null,
@@ -65,12 +76,23 @@ class BookingService
                 'quantity' => $quantity,
                 'guests' => $guests,
                 'total' => $quote['total'],
+                'discount' => $quote['discount'],
+                'coupon_id' => $coupon?->id,
                 'amount_due_now' => $quote['due_now'],
                 'status' => BookingStatus::PendingPayment,
                 'hold_expires_at' => now()->addMinutes(config('hotel.hold_minutes')),
                 'notes' => $data['notes'] ?? null,
             ]);
+            $coupon?->update(['used_at' => now(), 'booking_id' => $booking->id]);
+
+            return $booking;
         });
+        if (filled($data['wedding_date'] ?? null)) {
+            Occasion::updateOrCreate(
+                ['phone' => \App\Services\Sms\SmsService::normalizePhone($booking->guest_phone), 'type' => 'wedding'],
+                ['guest_name' => $booking->guest_name, 'date' => $data['wedding_date'], 'booking_id' => $booking->id, 'active' => true],
+            );
+        }
 
         if ($notify) {
             $this->sms->paymentRequest($booking);
@@ -95,10 +117,19 @@ class BookingService
 
         foreach ($expired as $booking) {
             $booking->update(['status' => BookingStatus::Expired]);
+            $this->releaseCoupon($booking);
             $this->sms->holdExpired($booking);
         }
 
         return $expired->count();
+    }
+
+    /** A gift code goes back to the guest when the booking that used it does not happen. */
+    public function releaseCoupon(Booking $booking): void
+    {
+        if ($booking->coupon_id) {
+            Coupon::whereKey($booking->coupon_id)->where('booking_id', $booking->id)->update(['used_at' => null, 'booking_id' => null]);
+        }
     }
 
     private function newCode(): string

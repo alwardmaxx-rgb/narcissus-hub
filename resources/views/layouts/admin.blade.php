@@ -6,6 +6,7 @@
     <a href="{{ route('admin.dashboard') }}" @class(['on' => request()->routeIs('admin.dashboard')])>الرئيسية</a>
     <a href="{{ route('admin.bookings') }}" @class(['on' => request()->routeIs('admin.bookings*')])>الحجوزات</a>
     <a href="{{ route('admin.calendar') }}" @class(['on' => request()->routeIs('admin.calendar')])>التقويم</a>
+    @if(auth()->user()->hasPermission('bookings.manage'))<a href="{{ route('admin.occasions') }}" @class(['on' => request()->routeIs('admin.occasions*')])>المناسبات 💍</a>@endif
     @if(auth()->user()->hasPermission('staff.app'))<a href="{{ route('staff.tasks') }}">تطبيق الطاقم</a>@endif
     @if(auth()->user()->hasPermission('payments.review'))
       <a href="{{ route('admin.payments') }}" @class(['on' => request()->routeIs('admin.payments*')])>مراجعة الدفع

@@ -53,6 +53,7 @@ class BookingController extends Controller
         $data = $request->validate(['reason' => 'required|string|max:200']);
         $booking->update(['status' => BookingStatus::Cancelled, 'notes' => trim($booking->notes."\nإلغاء: ".$data['reason'])]);
         $housekeeping->onCancelled($booking);
+        app(BookingService::class)->releaseCoupon($booking);
         $sms->send($booking->guest_phone, 'cancelled', "تم إلغاء حجزك {$booking->code}: {$data['reason']}. للتواصل: ".\App\Models\Setting::get('contact_phone'), $booking);
 
         return back()->with('ok', 'تم إلغاء الحجز وإبلاغ الزائر.');
@@ -84,6 +85,8 @@ class BookingController extends Controller
             // hold = guest pays by wallet later (gets the payment SMS) · cash = paid now at the desk · arrival = confirmed, pays on arrival
             'payment_mode' => 'required|in:hold,cash,arrival',
             'cash_amount' => 'required_if:payment_mode,cash|nullable|integer|min:1',
+            'coupon_code' => 'nullable|string|max:20',
+            'wedding_date' => 'nullable|date|after:1950-01-01|before:+1 year',
         ], ['guest_phone.regex' => 'أدخل رقم جوال يمني صحيح يبدأ بـ 7.', 'cash_amount.required_if' => 'أدخل المبلغ المستلم نقداً.']);
 
         $facility = Facility::where('active', true)->findOrFail($data['facility_id']);

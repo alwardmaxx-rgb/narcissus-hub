@@ -88,7 +88,7 @@
   });
 
   /* dates: default today / tomorrow */
-  function iso(dt) { return dt.toISOString().slice(0, 10); }
+  function iso(dt) { return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
   var today = new Date(), tom = new Date(Date.now() + 864e5);
   d.querySelectorAll('input[name=checkin]').forEach(function (i) { i.min = iso(today); if (!i.value) i.value = iso(today); });
   d.querySelectorAll('input[name=checkout]').forEach(function (i) { i.min = iso(tom); if (!i.value) i.value = iso(tom); });

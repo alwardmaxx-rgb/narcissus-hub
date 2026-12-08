@@ -19,6 +19,16 @@
   </div>
 </div>
 
+<div class="card" id="occasions">
+  <h3 style="margin-top:0">💍 ذكرى الزواج للعرسان</h3>
+  <label style="color:inherit"><input type="hidden" name="occasions_enabled" value="0"><input type="checkbox" name="occasions_enabled" value="1" style="width:auto" @checked($s['occasions_enabled']==='1')> اسأل في صفحة الحجز «عريس أو عروس؟»، وأرسل تذكيراً قبل الذكرى بيوم وتهنئة يوم الذكرى مع كود خصم</label>
+  <div class="grid">
+    <div><label>نسبة الخصم %</label><input type="number" name="anniversary_percent" min="1" max="90" value="{{ old('anniversary_percent', $s['anniversary_percent']) }}" required></div>
+    <div><label>صلاحية الكود (أيام)</label><input type="number" name="coupon_days" min="1" max="365" value="{{ old('coupon_days', $s['coupon_days']) }}" required></div>
+  </div>
+  <p class="muted">القائمة في <a href="{{ route('admin.occasions') }}">المناسبات</a>. الكود لرقم جوال الضيف فقط ويُستخدم مرة واحدة.</p>
+</div>
+
 <div class="card">
   <h3 style="margin-top:0">تنبيهات الطاقم</h3>
   <p class="muted">مهام التجهيز والتنظيف تظهر فوراً في <a href="{{ route('staff.tasks') }}">تطبيق الطاقم</a> مع تنبيه على الجوال وهو مفتوح.</p>

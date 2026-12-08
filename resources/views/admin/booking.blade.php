@@ -8,7 +8,7 @@
     <div><span class="muted">الزائر</span><br>{{ $booking->guest_name }} · {{ $booking->guest_phone }}</div>
     <div><span class="muted">مصدر الحجز</span><br>{{ \App\Models\Booking::SOURCES[$booking->source] ?? $booking->source }}@if($booking->creator) · بواسطة {{ $booking->creator->name }}@endif · {{ $booking->created_at->format('Y-m-d H:i') }}</div>
     <div><span class="muted">الفترة</span><br>{{ $booking->start_date->format('Y-m-d') }} ← {{ $booking->end_date->format('Y-m-d') }} · {{ $booking->guests }} شخص</div>
-    <div><span class="muted">المبالغ</span><br>الإجمالي {{ number_format($booking->total) }} · المطلوب الآن {{ number_format($booking->amount_due_now) }} · المدفوع {{ number_format($booking->amount_paid) }}</div>
+    <div><span class="muted">المبالغ</span><br>@if($booking->discount)<s class="muted">{{ number_format($booking->total + $booking->discount) }}</s> خصم {{ $booking->coupon?->percent }}% ({{ $booking->coupon?->code }}) · @endifالإجمالي {{ number_format($booking->total) }} · المطلوب الآن {{ number_format($booking->amount_due_now) }} · المدفوع {{ number_format($booking->amount_paid) }}</div>
   </div>
   @if($booking->notes)<p><span class="muted">ملاحظات:</span> {{ $booking->notes }}</p>@endif
 </div>

@@ -15,6 +15,10 @@
     <div><label>اسم الزائر</label><input name="guest_name" value="{{ old('guest_name') }}" required></div>
     <div><label>جوال الزائر</label><input name="guest_phone" value="{{ old('guest_phone') }}" inputmode="tel" dir="ltr" placeholder="7XXXXXXXX" required></div>
   </div>
+  <div class="grid">
+    <div><label>كود خصم (إن وُجد)</label><input name="coupon_code" dir="ltr" value="{{ old('coupon_code') }}" style="text-transform:uppercase"></div>
+    <div><label>💍 تاريخ زواج الضيف (اختياري، للتذكير والخصم كل عام)</label><input type="date" name="wedding_date" value="{{ old('wedding_date') }}"></div>
+  </div>
   <label>ملاحظات</label><textarea name="notes" rows="2">{{ old('notes') }}</textarea>
 
   <h3>الدفع</h3>
@@ -31,7 +35,7 @@ const $ = id => document.getElementById(id);
 function sync() {
   const nightly = $('facility').selectedOptions[0]?.dataset.unit === 'night';
   $('end-wrap').hidden = !nightly;
-  if (nightly && (!$('end').value || $('end').value <= $('start').value)) { const d = new Date($('start').value); d.setDate(d.getDate() + 1); $('end').value = d.toISOString().slice(0, 10); }
+  if (nightly && (!$('end').value || $('end').value <= $('start').value)) { const [y, m, dd] = $('start').value.split('-').map(Number); const d = new Date(y, m - 1, dd + 1); $('end').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   $('cash-wrap').hidden = document.querySelector('[name=payment_mode]:checked')?.value !== 'cash';
   const q = new URLSearchParams({facility_id: $('facility').value, start_date: $('start').value, quantity: document.querySelector('[name=quantity]').value, guests: document.querySelector('[name=guests]').value});
   if (nightly) q.set('end_date', $('end').value);

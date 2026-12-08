@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Coupon;
 use App\Models\Facility;
 use App\Models\Setting;
 use App\Models\Wallet;
@@ -35,6 +36,7 @@ class PublicBookingController extends Controller
     {
         return response()->json([
             'online_booking' => Setting::onlineBooking(),
+            'occasions' => Setting::get('occasions_enabled') === '1' ? ['percent' => (int) Setting::get('anniversary_percent')] : null,
             'booking_notice' => Setting::get('booking_notice') ?: null,
             'facilities' => Facility::where('active', true)->orderBy('kind')->get()
                 ->map(fn (Facility $f) => [
@@ -54,8 +56,11 @@ class PublicBookingController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'quantity' => 'nullable|integer|min:1|max:50',
             'guests' => 'nullable|integer|min:1|max:1000',
+            'coupon_code' => 'nullable|string|max:20',
+            'guest_phone' => 'nullable|string|max:20',
         ]);
         $facility = Facility::where('active', true)->findOrFail($data['facility_id']);
+        $coupon = Coupon::usable($data['coupon_code'] ?? null, $data['guest_phone'] ?? null);
         $start = CarbonImmutable::parse($data['start_date']);
         $end = CarbonImmutable::parse($data['end_date'] ?? $data['start_date']);
         if ($facility->isNightly() && $end->lte($start)) {
@@ -67,7 +72,10 @@ class PublicBookingController extends Controller
             'available' => $availability->freeUnits($facility, $start, $end) >= $quantity,
             'start_date' => $start->toDateString(),
             'end_date' => $end->toDateString(),
-        ] + $pricing->quote($facility, $start, $end, $quantity, (int) ($data['guests'] ?? 1)));
+            'coupon' => filled($data['coupon_code'] ?? null)
+                ? ($coupon ? ['valid' => true, 'percent' => $coupon->percent] : ['valid' => false, 'message' => 'الكود غير صالح لهذا الرقم أو منتهي.'])
+                : null,
+        ] + $pricing->quote($facility, $start, $end, $quantity, (int) ($data['guests'] ?? 1), $coupon?->percent ?? 0));
     }
 
     public function store(Request $request, BookingService $bookings): JsonResponse
@@ -83,7 +91,12 @@ class PublicBookingController extends Controller
             'guest_name' => 'required|string|max:120',
             'guest_phone' => ['required', 'string', 'regex:/^(\+?967|00967)?0?7\d{8}$/'],
             'notes' => 'nullable|string|max:1000',
-        ], ['guest_phone.regex' => 'أدخل رقم جوال يمني صحيح يبدأ بـ 7.']);
+            'coupon_code' => 'nullable|string|max:20',
+            'wedding_date' => 'nullable|date|after:1950-01-01|before:+1 year',
+        ], ['guest_phone.regex' => 'أدخل رقم جوال يمني صحيح يبدأ بـ 7.', 'wedding_date.before' => 'تاريخ الزواج غير صحيح.']);
+        if (Setting::get('occasions_enabled') !== '1') {
+            unset($data['wedding_date']);
+        }
 
         $facility = Facility::where('active', true)->findOrFail($data['facility_id']);
         $booking = $bookings->hold($facility, $data);
@@ -122,6 +135,7 @@ class PublicBookingController extends Controller
             'start_date' => $booking->start_date->toDateString(),
             'end_date' => $booking->end_date->toDateString(),
             'total' => $booking->total,
+            'discount' => $booking->discount,
             'amount_due_now' => $booking->amount_due_now,
             'amount_paid' => $booking->amount_paid,
             'hold_expires_at' => $booking->hold_expires_at?->toIso8601String(),

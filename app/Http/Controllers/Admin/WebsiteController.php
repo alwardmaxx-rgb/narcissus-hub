@@ -64,6 +64,9 @@ class WebsiteController extends Controller
         $data = $request->validate([
             'online_booking' => 'boolean',
             'staff_sms' => 'boolean',
+            'occasions_enabled' => 'boolean',
+            'anniversary_percent' => 'nullable|integer|min:1|max:90',
+            'coupon_days' => 'nullable|integer|min:1|max:365',
             'announcement_enabled' => 'boolean',
             'announcement_text' => 'nullable|string|max:200',
             'announcement_link' => ['nullable', 'string', 'max:200', 'regex:#^(/|https://)#'],
@@ -77,8 +80,14 @@ class WebsiteController extends Controller
         ]);
 
         $data['online_booking'] = $request->boolean('online_booking') ? '1' : '0';
+        $data['occasions_enabled'] = $request->boolean('occasions_enabled') ? '1' : '0';
         $data['staff_sms'] = $request->boolean('staff_sms') ? '1' : '0';
         $data['announcement_enabled'] = $request->boolean('announcement_enabled') ? '1' : '0';
+        foreach (['anniversary_percent', 'coupon_days'] as $key) {
+            if (($data[$key] ?? null) === null) {
+                unset($data[$key]); // keep the current value when the field was not sent
+            }
+        }
         Setting::put(array_map(fn ($v) => (string) $v, $data));
 
         return back()->with('ok', 'تم حفظ إعدادات الموقع. تظهر التغييرات للزوار فوراً.');

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OccasionController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\WebsiteController;
@@ -32,6 +33,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('bookings/new', [BookingController::class, 'create'])->name('bookings.create');
             Route::post('bookings/new', [BookingController::class, 'store'])->name('bookings.store');
             Route::post('bookings/{booking}/cash', [BookingController::class, 'cash'])->name('bookings.cash');
+            Route::get('occasions', [OccasionController::class, 'index'])->name('occasions');
+            Route::post('occasions', [OccasionController::class, 'store'])->name('occasions.store');
+            Route::post('occasions/{occasion}', [OccasionController::class, 'update'])->name('occasions.update');
             Route::post('bookings/{booking}/ezee', [BookingController::class, 'linkEzee'])->name('bookings.ezee');
             Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
             Route::post('bookings/{booking}/rooms', [BookingController::class, 'rooms'])->name('bookings.rooms');

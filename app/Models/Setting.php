@@ -20,6 +20,9 @@ class Setting extends Model
     public const DEFAULTS = [
         'online_booking' => '1',
         'staff_sms' => '0',
+        'occasions_enabled' => '1',
+        'anniversary_percent' => '20',
+        'coupon_days' => '60',
         'announcement_enabled' => '0',
         'announcement_text' => '',
         'announcement_link' => '',

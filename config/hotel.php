@@ -10,6 +10,8 @@ return [
     'checkout_reminder_time' => env('CHECKOUT_REMINDER_TIME', '08:00'),
     'checkin_time' => env('CHECKIN_TIME', '14:00'),
     'checkout_time' => env('CHECKOUT_TIME', '12:00'),
+    // Wedding-anniversary messages go out after this time (the day before and on the day).
+    'occasion_reminder_time' => env('OCCASION_REMINDER_TIME', '10:00'),
     // Folder of the static website pages edited from /admin/website (default: public/).
     'site_root' => env('SITE_ROOT'),
 ];
