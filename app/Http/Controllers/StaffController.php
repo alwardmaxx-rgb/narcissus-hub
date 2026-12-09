@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Facility;
 use App\Models\Room;
+use App\Models\ServiceRequest;
 use App\Models\StaffTask;
 use App\Models\User;
 use App\Services\HousekeepingService;
@@ -48,10 +49,16 @@ class StaffController extends Controller
         $tasks = StaffTask::active()->whereDate('due_date', '<=', today()->addDay())
             ->when($user->role === 'housekeeping', fn ($q) => $q->where(fn ($w) => $w->whereNull('assigned_to')->orWhere('assigned_to', $user->id)));
 
+        $requests = ServiceRequest::whereIn('status', ['new', 'in_progress']);
+        $latestRequest = (clone $requests)->latest('id')->first();
+
         return response()->json([
             'open' => (clone $tasks)->count(),
             'latest_id' => (int) (clone $tasks)->max('id'),
             'latest_title' => (clone $tasks)->latest('id')->value('title'),
+            'requests' => (clone $requests)->count(),
+            'latest_request_id' => (int) $latestRequest?->id,
+            'latest_request' => $latestRequest ? ($latestRequest->room?->number ? 'غرفة '.$latestRequest->room->number.': ' : '').$latestRequest->summary() : null,
         ]);
     }
 
@@ -100,6 +107,29 @@ class StaffController extends Controller
         $room->update($data);
 
         return back()->with('ok', "الغرفة {$room->number}: ".Room::STATUSES[$data['status']]);
+    }
+
+    /** Room service: guests' orders, towels, maintenance, extend and late checkout. */
+    public function requests(Request $request)
+    {
+        $show = $request->query('show', 'open');
+        $requests = ServiceRequest::with('room', 'booking', 'handler')
+            ->when($show === 'open', fn ($q) => $q->whereIn('status', ['new', 'in_progress']))
+            ->when($show === 'done', fn ($q) => $q->whereNotIn('status', ['new', 'in_progress'])->where('updated_at', '>=', now()->subDays(2)))
+            ->orderByRaw("case status when 'new' then 0 when 'in_progress' then 1 else 2 end")->latest('id')->limit(100)->get();
+
+        return view('staff.requests', compact('requests', 'show'));
+    }
+
+    public function updateRequest(Request $request, ServiceRequest $serviceRequest, \App\Services\GuestService $guests)
+    {
+        $data = $request->validate(['status' => 'required|in:in_progress,delivered,rejected', 'staff_note' => 'nullable|string|max:150']);
+        // Extending a stay or a late checkout is the front desk's decision.
+        abort_if(in_array($serviceRequest->type, ['extend', 'late_checkout'], true) && ! $request->user()->hasPermission('bookings.manage'), 403, 'الموافقة على التمديد من صلاحية الاستقبال.');
+        abort_unless(in_array($serviceRequest->status, ['new', 'in_progress'], true), 422, 'الطلب مغلق.');
+        $guests->updateRequest($serviceRequest, $data['status'], $request->user(), $data['staff_note'] ?? null);
+
+        return back()->with('ok', 'تم تحديث الطلب: '.$serviceRequest->fresh()->statusLabel());
     }
 
     private function authorizeTask(Request $request, StaffTask $task): void

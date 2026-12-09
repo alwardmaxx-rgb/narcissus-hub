@@ -20,13 +20,32 @@
 </div>
 
 <div class="card" id="occasions">
-  <h3 style="margin-top:0">💍 ذكرى الزواج للعرسان</h3>
-  <label style="color:inherit"><input type="hidden" name="occasions_enabled" value="0"><input type="checkbox" name="occasions_enabled" value="1" style="width:auto" @checked($s['occasions_enabled']==='1')> اسأل في صفحة الحجز «عريس أو عروس؟»، وأرسل تذكيراً قبل الذكرى بيوم وتهنئة يوم الذكرى مع كود خصم</label>
+  <h3 style="margin-top:0">💍🎂 ذكرى الزواج وعيد الميلاد</h3>
+  <label style="color:inherit"><input type="hidden" name="occasions_enabled" value="0"><input type="checkbox" name="occasions_enabled" value="1" style="width:auto" @checked($s['occasions_enabled']==='1')> اسأل في صفحة الحجز «عريس أو عروس؟» وعن تاريخ الميلاد، وأرسل تذكيراً قبل المناسبة بيوم وتهنئة يومها مع كود خصم</label>
   <div class="grid">
     <div><label>نسبة الخصم %</label><input type="number" name="anniversary_percent" min="1" max="90" value="{{ old('anniversary_percent', $s['anniversary_percent']) }}" required></div>
     <div><label>صلاحية الكود (أيام)</label><input type="number" name="coupon_days" min="1" max="365" value="{{ old('coupon_days', $s['coupon_days']) }}" required></div>
   </div>
   <p class="muted">القائمة في <a href="{{ route('admin.occasions') }}">المناسبات</a>. الكود لرقم جوال الضيف فقط ويُستخدم مرة واحدة.</p>
+</div>
+
+<div class="card" id="guests">
+  <h3 style="margin-top:0">🌸 إقامة الضيف والولاء</h3>
+  <div class="grid">
+    <div><label>كلمة سر الواي فاي (تصل في رسالة الترحيب)</label><input name="wifi_password" dir="ltr" value="{{ old('wifi_password', $s['wifi_password']) }}"></div>
+    <div><label>رابط موقع الفندق على الخريطة</label><input name="map_link" dir="ltr" value="{{ old('map_link', $s['map_link']) }}"></div>
+    <div><label>رابط كتابة تقييم Google</label><input name="google_review_url" dir="ltr" placeholder="https://g.page/r/.../review" value="{{ old('google_review_url', $s['google_review_url']) }}"></div>
+    <div><label>رسوم المغادرة المتأخرة (ريال)</label><input type="number" name="late_checkout_fee" min="0" value="{{ old('late_checkout_fee', $s['late_checkout_fee']) }}"></div>
+    <div><label>خصم الزيارة القادمة بعد المغادرة %</label><input type="number" name="next_visit_percent" min="0" max="90" value="{{ old('next_visit_percent', $s['next_visit_percent']) }}"></div>
+    <div><label>خصم «اشتقنا لك» %</label><input type="number" name="winback_percent" min="0" max="90" value="{{ old('winback_percent', $s['winback_percent']) }}"></div>
+    <div><label>يُرسل «اشتقنا لك» بعد غياب (أيام)</label><input type="number" name="winback_days" min="30" max="730" value="{{ old('winback_days', $s['winback_days']) }}"></div>
+    <div><label>نقاط لكل ليلة</label><input type="number" name="points_per_night" min="0" value="{{ old('points_per_night', $s['points_per_night']) }}"></div>
+    <div><label>نقاط الخصم</label><input type="number" name="points_for_discount" min="1" value="{{ old('points_for_discount', $s['points_for_discount']) }}"></div>
+    <div><label>نسبة خصم النقاط %</label><input type="number" name="points_discount_percent" min="1" max="90" value="{{ old('points_discount_percent', $s['points_discount_percent']) }}"></div>
+    <div><label>نقاط الليلة المجانية</label><input type="number" name="points_for_free_night" min="1" value="{{ old('points_for_free_night', $s['points_for_free_night']) }}"></div>
+    <div><label>حذف صور الهوية بعد المغادرة بـ (أيام)</label><input type="number" name="id_keep_days" min="1" max="365" value="{{ old('id_keep_days', $s['id_keep_days']) }}"></div>
+  </div>
+  <p class="muted">ضع 0 في أي خصم لإيقافه. نصوص الرسائل نفسها في <a href="{{ route('admin.templates') }}">نصوص الرسائل</a>.</p>
 </div>
 
 <div class="card">

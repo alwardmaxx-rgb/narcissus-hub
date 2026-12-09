@@ -73,9 +73,9 @@ class PublicBookingController extends Controller
             'start_date' => $start->toDateString(),
             'end_date' => $end->toDateString(),
             'coupon' => filled($data['coupon_code'] ?? null)
-                ? ($coupon ? ['valid' => true, 'percent' => $coupon->percent] : ['valid' => false, 'message' => 'الكود غير صالح لهذا الرقم أو منتهي.'])
+                ? ($coupon ? ['valid' => true, 'percent' => $coupon->percent, 'label' => $coupon->label()] : ['valid' => false, 'message' => 'الكود غير صالح لهذا الرقم أو منتهي.'])
                 : null,
-        ] + $pricing->quote($facility, $start, $end, $quantity, (int) ($data['guests'] ?? 1), $coupon?->percent ?? 0));
+        ] + $pricing->quote($facility, $start, $end, $quantity, (int) ($data['guests'] ?? 1), $coupon?->percent ?? 0, $coupon?->freeNights() ?? 0));
     }
 
     public function store(Request $request, BookingService $bookings): JsonResponse
@@ -93,9 +93,10 @@ class PublicBookingController extends Controller
             'notes' => 'nullable|string|max:1000',
             'coupon_code' => 'nullable|string|max:20',
             'wedding_date' => 'nullable|date|after:1950-01-01|before:+1 year',
-        ], ['guest_phone.regex' => 'أدخل رقم جوال يمني صحيح يبدأ بـ 7.', 'wedding_date.before' => 'تاريخ الزواج غير صحيح.']);
+            'birthday' => 'nullable|date|after:1920-01-01|before:today',
+        ], ['guest_phone.regex' => 'أدخل رقم جوال يمني صحيح يبدأ بـ 7.', 'wedding_date.before' => 'تاريخ الزواج غير صحيح.', 'birthday.before' => 'تاريخ الميلاد غير صحيح.']);
         if (Setting::get('occasions_enabled') !== '1') {
-            unset($data['wedding_date']);
+            unset($data['wedding_date'], $data['birthday']);
         }
 
         $facility = Facility::where('active', true)->findOrFail($data['facility_id']);

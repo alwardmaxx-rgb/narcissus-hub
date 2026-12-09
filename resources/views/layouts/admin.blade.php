@@ -7,7 +7,20 @@
     <a href="{{ route('admin.bookings') }}" @class(['on' => request()->routeIs('admin.bookings*')])>الحجوزات</a>
     <a href="{{ route('admin.calendar') }}" @class(['on' => request()->routeIs('admin.calendar')])>التقويم</a>
     @if(auth()->user()->hasPermission('bookings.manage'))<a href="{{ route('admin.occasions') }}" @class(['on' => request()->routeIs('admin.occasions*')])>المناسبات 💍</a>@endif
-    @if(auth()->user()->hasPermission('staff.app'))<a href="{{ route('staff.tasks') }}">تطبيق الطاقم</a>@endif
+    @if(auth()->user()->hasPermission('bookings.manage'))
+      <a href="{{ route('admin.guests') }}" @class(['on' => request()->routeIs('admin.guests*')])>الضيوف والنقاط</a>
+      <a href="{{ route('admin.reviews') }}" @class(['on' => request()->routeIs('admin.reviews')])>التقييمات
+        @php($lowReviews = \App\Models\Review::whereNull('seen_at')->where('rating', '<=', 3)->count())
+        @if($lowReviews)<span class="badge cancelled">{{ $lowReviews }}</span>@endif
+      </a>
+    @endif
+    @if(auth()->user()->hasPermission('staff.app'))
+      <a href="{{ route('staff.requests') }}">طلبات الغرف
+        @php($newRequests = \App\Models\ServiceRequest::where('status', 'new')->count())
+        @if($newRequests)<span class="badge pending_payment">{{ $newRequests }}</span>@endif
+      </a>
+      <a href="{{ route('staff.tasks') }}">تطبيق الطاقم</a>
+    @endif
     @if(auth()->user()->hasPermission('payments.review'))
       <a href="{{ route('admin.payments') }}" @class(['on' => request()->routeIs('admin.payments*')])>مراجعة الدفع
         @php($pending = \App\Models\Payment::where('status','submitted')->count())
@@ -20,6 +33,10 @@
       <a href="{{ route('admin.facilities') }}" @class(['on' => request()->routeIs('admin.facilities*')])>المرافق والأسعار</a>
       <a href="{{ route('admin.wallets') }}" @class(['on' => request()->routeIs('admin.wallets*')])>المحافظ</a>
       <a href="{{ route('admin.users') }}" @class(['on' => request()->routeIs('admin.users*')])>المستخدمون</a>
+      <a href="{{ route('admin.services') }}" @class(['on' => request()->routeIs('admin.services*')])>قائمة خدمة الغرف</a>
+      <a href="{{ route('admin.templates') }}" @class(['on' => request()->routeIs('admin.templates*')])>نصوص الرسائل</a>
+      <a href="{{ route('admin.campaigns') }}" @class(['on' => request()->routeIs('admin.campaigns*')])>الحملات</a>
+      <a href="{{ route('admin.integrations') }}" @class(['on' => request()->routeIs('admin.integrations*')])>الربط 🔌</a>
       <a href="{{ route('admin.sms') }}" @class(['on' => request()->routeIs('admin.sms*')])>سجل الرسائل</a>
     @endif
   </nav>

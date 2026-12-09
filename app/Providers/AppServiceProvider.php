@@ -21,11 +21,7 @@ class AppServiceProvider extends ServiceProvider
         // keep the Codespaces variables so links point at the Codespace address, not localhost.
         array_push(ServeCommand::$passthroughVariables, 'CODESPACE_NAME', 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'TRUSTED_PROXIES');
 
-        $this->app->bind(SmsGateway::class, fn () => match (config('sms.driver')) {
-            'smsto' => new SmsToGateway(config('sms.smsto')),
-            'http' => new HttpGateway(config('sms.http')),
-            default => new LogGateway,
-        });
+        $this->app->bind(SmsGateway::class, fn () => \App\Services\Sms\GatewayFactory::make());
     }
 
     public function boot(): void

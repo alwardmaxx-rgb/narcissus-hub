@@ -8,9 +8,39 @@
     <div><span class="muted">الزائر</span><br>{{ $booking->guest_name }} · {{ $booking->guest_phone }}</div>
     <div><span class="muted">مصدر الحجز</span><br>{{ \App\Models\Booking::SOURCES[$booking->source] ?? $booking->source }}@if($booking->creator) · بواسطة {{ $booking->creator->name }}@endif · {{ $booking->created_at->format('Y-m-d H:i') }}</div>
     <div><span class="muted">الفترة</span><br>{{ $booking->start_date->format('Y-m-d') }} ← {{ $booking->end_date->format('Y-m-d') }} · {{ $booking->guests }} شخص</div>
-    <div><span class="muted">المبالغ</span><br>@if($booking->discount)<s class="muted">{{ number_format($booking->total + $booking->discount) }}</s> خصم {{ $booking->coupon?->percent }}% ({{ $booking->coupon?->code }}) · @endifالإجمالي {{ number_format($booking->total) }} · المطلوب الآن {{ number_format($booking->amount_due_now) }} · المدفوع {{ number_format($booking->amount_paid) }}</div>
+    <div><span class="muted">المبالغ</span><br>@if($booking->discount)<s class="muted">{{ number_format($booking->total + $booking->discount) }}</s> خصم {{ $booking->coupon?->percent }}% ({{ $booking->coupon?->code }}) · @endifالإجمالي {{ number_format($booking->total) }} · المطلوب الآن {{ number_format($booking->amount_due_now) }} · المدفوع {{ number_format($booking->amount_paid) }}@if($booking->charges->isNotEmpty())<br><b>فاتورة الغرفة مع الإضافات: {{ number_format($booking->billTotal()) }}</b> · المتبقي {{ number_format($booking->remaining()) }}@endif</div>
   </div>
   @if($booking->notes)<p><span class="muted">ملاحظات:</span> {{ $booking->notes }}</p>@endif
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">الإقامة</h3>
+  <div class="grid">
+    <div><span class="muted">تسجيل الدخول</span><br>
+      @if($booking->checked_in_at) ✓ {{ $booking->checked_in_at->format('Y-m-d H:i') }}
+      @elseif(auth()->user()->hasPermission('bookings.manage') && $booking->status->value === 'confirmed' && !$booking->checked_out_at)
+        <form method="post" action="{{ route('admin.bookings.checkin', $booking) }}">@csrf<button>تسجيل دخول الضيف (يرسل رسالة الترحيب)</button></form>
+      @else — @endif</div>
+    <div><span class="muted">الدخول المسبق (من جوال الضيف)</span><br>
+      @if($booking->precheckin_at) ✓ {{ $booking->precheckin_at->format('Y-m-d H:i') }} · {{ \App\Http\Controllers\GuestController::ID_TYPES[$booking->id_type] ?? $booking->id_type }} <span dir="ltr">{{ $booking->id_number }}</span>
+        @if($booking->arrival_time)<br>يصل تقريباً: {{ $booking->arrival_time }}@endif
+        @if($booking->id_file && auth()->user()->hasPermission('bookings.manage'))<br><a href="{{ route('admin.bookings.id', $booking) }}" target="_blank">عرض صورة الهوية</a> <span class="muted">(تُحذف تلقائياً بعد {{ \App\Models\Setting::get('id_keep_days') }} يوماً من المغادرة)</span>@endif
+      @else <span class="muted">لم يسجّل بعد</span>@endif</div>
+    <div><span class="muted">صفحة الضيف</span><br><a href="{{ $booking->guestUrl() }}" target="_blank">فتح صفحة الخدمات</a> · <a href="{{ $booking->guestUrl('precheckin') }}" target="_blank">الدخول المسبق</a></div>
+    <div><span class="muted">التقييم</span><br>@if($booking->review){{ str_repeat('★', $booking->review->rating) }}{{ str_repeat('☆', 5 - $booking->review->rating) }} {{ $booking->review->comment }}@else<span class="muted">لم يقيّم بعد</span>@endif</div>
+  </div>
+  <h4>إضافات على فاتورة الغرفة</h4>
+  <table><tr><th>البند</th><th>المبلغ</th><th>بواسطة</th><th>الوقت</th></tr>
+    @forelse($booking->charges as $c)<tr><td>{{ $c->description }}</td><td>{{ number_format($c->amount) }}</td><td>{{ $c->user?->name ?? '—' }}</td><td>{{ $c->created_at->format('m-d H:i') }}</td></tr>
+    @empty<tr><td colspan="4" class="muted">لا توجد إضافات. طلبات خدمة الغرف تُضاف هنا تلقائياً عند التوصيل.</td></tr>@endforelse
+  </table>
+  @if(auth()->user()->hasPermission('bookings.manage') && $booking->status->value === 'confirmed')
+  <form method="post" action="{{ route('admin.bookings.charge', $booking) }}" class="row" style="margin-top:10px">@csrf
+    <div><label>بند إضافي (ميني بار، غسيل...)</label><input name="description" required maxlength="150"></div>
+    <div><label>المبلغ</label><input type="number" name="amount" min="1" required></div>
+    <div style="flex:0"><button class="secondary">إضافة للفاتورة</button></div>
+  </form>
+  @endif
 </div>
 
 <div class="card">

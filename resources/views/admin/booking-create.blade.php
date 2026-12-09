@@ -18,6 +18,7 @@
   <div class="grid">
     <div><label>كود خصم (إن وُجد)</label><input name="coupon_code" dir="ltr" value="{{ old('coupon_code') }}" style="text-transform:uppercase"></div>
     <div><label>💍 تاريخ زواج الضيف (اختياري، للتذكير والخصم كل عام)</label><input type="date" name="wedding_date" value="{{ old('wedding_date') }}"></div>
+    <div><label>🎂 تاريخ ميلاد الضيف (اختياري، لهدية عيد الميلاد)</label><input type="date" name="birthday" value="{{ old('birthday') }}"></div>
   </div>
   <label>ملاحظات</label><textarea name="notes" rows="2">{{ old('notes') }}</textarea>
 

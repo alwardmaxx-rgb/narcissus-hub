@@ -105,6 +105,7 @@ class HousekeepingService
                 'title' => "تنظيف {$room->number} بعد خروج {$booking->guest_name}", 'due_date' => today(),
             ]);
         }
+        app(GuestService::class)->afterCheckout($booking);
     }
 
     /** Scheduled: check out overnight stays whose departure time has passed today. */

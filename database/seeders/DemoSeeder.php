@@ -61,6 +61,27 @@ class DemoSeeder extends Seeder
         // Guests who already arrived: their rooms were prepared.
         \App\Models\StaffTask::where('type', 'prepare')->whereDate('due_date', '<', today())->update(['status' => 'done', 'done_at' => now()]);
 
+        // Room-service menu, one QR token per room, and a guest who is in the hotel now (NRDEMO1).
+        foreach ([
+            ['food', 'فطور يمني (فول، بيض، خبز، شاي)', 3500], ['food', 'عصير برتقال طازج', 1200], ['food', 'شاي عدني', 500],
+            ['food', 'قهوة', 700], ['food', 'ماء (عبوة)', 300], ['food', 'سلتة', 3000],
+            ['housekeeping', 'مناشف إضافية', 0], ['housekeeping', 'تنظيف الغرفة', 0], ['housekeeping', 'أدوات استحمام', 0], ['housekeeping', 'وسادة / بطانية إضافية', 0],
+            ['maintenance', 'المكيف', 0], ['maintenance', 'الإضاءة / الكهرباء', 0], ['maintenance', 'الحمام / الماء', 0], ['maintenance', 'التلفزيون / الواي فاي', 0],
+        ] as $i => [$category, $name, $price]) {
+            \App\Models\ServiceItem::firstOrCreate(['category' => $category, 'name' => $name], ['price' => $price, 'sort' => $i]);
+        }
+        \App\Models\Room::whereNull('token')->get()->each(fn ($r) => $r->qrUrl());
+        \App\Models\Setting::put(array_filter(['wifi_password' => \App\Models\Setting::get('wifi_password') ?: 'Narcissus2026']));
+        if ($staying = \App\Models\Booking::where('code', 'NRDEMO1')->first()) {
+            $staying->checked_in_at ??= now()->subDay();
+            $staying->save();
+            $guest = \App\Models\Guest::forBooking($staying);
+            if (! $guest->transactions()->exists()) {
+                app(\App\Services\GuestService::class)->addPoints($guest, 120, 'رصيد افتتاحي تجريبي');
+                $guest->update(['stays' => 2, 'last_stay_on' => today()->subMonths(2)]);
+            }
+        }
+
         foreach ([['accountant', 'المحاسب التجريبي'], ['reception', 'الاستقبال التجريبي'], ['manager', 'مدير المرفق التجريبي'], ['supervisor', 'مشرف التدبير التجريبي'], ['housekeeping', 'عامل النظافة التجريبي']] as [$role, $name]) {
             User::firstOrCreate(['email' => "{$role}@demo.test"], ['name' => $name, 'role' => $role, 'password' => 'demo12345']);
         }

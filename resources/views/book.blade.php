@@ -52,6 +52,7 @@
      <input type="date" id="wedding-date" hidden style="margin-top:6px">
      <small class="note" id="wedding-note" style="display:block;margin-top:4px"></small>
     </div>
+    <label class="fld" id="birthday-box" hidden><span>🎂 تاريخ ميلادك (اختياري، لتصلك هدية في عيد ميلادك)</span><input type="date" id="birthday"></label>
     <label class="fld full"><span>ملاحظات أو طلبات خاصة</span><textarea id="notes" rows="3" placeholder="مثال: تزيين غرفة عرسان، سرير إضافي، وقت الوصول..."></textarea></label>
    </div>
    <div id="err1" class="berr" hidden></div>
@@ -134,6 +135,7 @@ async function init() {
   if (data.occasions) {
     $('wedding-box').hidden = false;
     $('wedding-note').textContent = `سجّل تاريخ زواجك ونذكّرك بذكراه كل عام، مع هدية خصم ${data.occasions.percent}% من إدارة نارسس.`;
+    $('birthday-box').hidden = false;
   }
   if (qs.get('coupon')) $('coupon').value = qs.get('coupon').toUpperCase();
   if (data.booking_notice) { $('notice').textContent = data.booking_notice; $('notice').hidden = false; }
@@ -177,7 +179,7 @@ function quote() {
     try {
       const r = await call('/quote?' + q);
       const disc = r.discount > 0 ? `<span style="text-decoration:line-through;color:var(--muted)">${fmt(r.subtotal)}</span> ` : '';
-      const cmsg = r.coupon ? (r.coupon.valid ? ` <span style="color:#1a7f37">✓ خصم ${r.coupon.percent}%</span>` : ` <span style="color:#8a2a1f">${esc(r.coupon.message)}</span>`) : '';
+      const cmsg = r.coupon ? (r.coupon.valid ? ` <span style="color:#1a7f37">✓ ${esc(r.coupon.label)}</span>` : ` <span style="color:#8a2a1f">${esc(r.coupon.message)}</span>`) : '';
       $('quote').innerHTML = r.available
         ? `الإجمالي: ${disc}<b>${fmt(r.total)}</b> ريال · المطلوب الآن: <b>${fmt(r.due_now)}</b> ريال${cmsg}`
         : '<span style="color:#8a2a1f">لا يوجد توفر في هذه التواريخ. جرّب تاريخاً آخر أو تواصل معنا.</span>';
@@ -199,6 +201,7 @@ $('reserve').onclick = async () => {
       quantity: +$('quantity').value, guests: +$('guests').value, guest_name: $('name').value, guest_phone: $('phone').value, notes: $('notes').value,
       coupon_code: $('coupon').value.trim() || null,
       wedding_date: $('is-groom').checked && $('wedding-date').value ? $('wedding-date').value : null,
+      birthday: $('birthday').value || null,
     })});
     history.replaceState(null, '', '?code=' + encodeURIComponent(booking.code));
     if (typeof gtag === 'function') gtag('event', 'booking_hold', {facility: f.name});

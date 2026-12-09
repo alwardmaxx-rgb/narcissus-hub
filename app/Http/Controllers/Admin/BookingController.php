@@ -35,7 +35,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking)
     {
-        $booking->load('rooms', 'tasks.assignee', 'tasks.doneBy', 'facility', 'creator', 'payments.wallet', 'payments.reviewer', 'smsMessages');
+        $booking->load('charges.user', 'serviceRequests', 'review', 'rooms', 'tasks.assignee', 'tasks.doneBy', 'facility', 'creator', 'payments.wallet', 'payments.reviewer', 'smsMessages');
 
         return view('admin.booking', compact('booking'));
     }
@@ -87,6 +87,7 @@ class BookingController extends Controller
             'cash_amount' => 'required_if:payment_mode,cash|nullable|integer|min:1',
             'coupon_code' => 'nullable|string|max:20',
             'wedding_date' => 'nullable|date|after:1950-01-01|before:+1 year',
+            'birthday' => 'nullable|date|after:1920-01-01|before:today',
         ], ['guest_phone.regex' => 'أدخل رقم جوال يمني صحيح يبدأ بـ 7.', 'cash_amount.required_if' => 'أدخل المبلغ المستلم نقداً.']);
 
         $facility = Facility::where('active', true)->findOrFail($data['facility_id']);
@@ -149,5 +150,29 @@ class BookingController extends Controller
         $housekeeping->checkOut($booking);
 
         return back()->with('ok', 'تم تسجيل الخروج وأُرسلت مهمة التنظيف للموظفين.');
+    }
+
+    public function checkIn(Booking $booking, \App\Services\GuestService $guests)
+    {
+        $guests->checkIn($booking);
+
+        return back()->with('ok', 'تم تسجيل الدخول وأُرسلت للضيف رسالة الترحيب ورقم الواي فاي ورابط الخدمات.');
+    }
+
+    /** Extra on the room bill (minibar, laundry...). */
+    public function charge(Request $request, Booking $booking)
+    {
+        $data = $request->validate(['description' => 'required|string|max:150', 'amount' => 'required|integer|min:1']);
+        $booking->charges()->create($data + ['user_id' => $request->user()->id]);
+
+        return back()->with('ok', 'أُضيف المبلغ إلى فاتورة الغرفة.');
+    }
+
+    /** The guest's ID photo from private storage (never public). */
+    public function idFile(Booking $booking)
+    {
+        abort_unless($booking->id_file && \Illuminate\Support\Facades\Storage::disk('local')->exists($booking->id_file), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($booking->id_file, null, ['Cache-Control' => 'no-store, private']);
     }
 }

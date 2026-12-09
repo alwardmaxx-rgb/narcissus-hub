@@ -62,7 +62,7 @@ class BookingService
                     ?? throw ValidationException::withMessages(['coupon_code' => 'كود الخصم مستخدم من قبل.']);
             }
 
-            $quote = $this->pricing->quote($facility, $start, $end, $quantity, $guests, $coupon?->percent ?? 0);
+            $quote = $this->pricing->quote($facility, $start, $end, $quantity, $guests, $coupon?->percent ?? 0, $coupon?->freeNights() ?? 0);
 
             $booking = Booking::create([
                 'code' => $this->newCode(),
@@ -87,11 +87,13 @@ class BookingService
 
             return $booking;
         });
-        if (filled($data['wedding_date'] ?? null)) {
-            Occasion::updateOrCreate(
-                ['phone' => \App\Services\Sms\SmsService::normalizePhone($booking->guest_phone), 'type' => 'wedding'],
-                ['guest_name' => $booking->guest_name, 'date' => $data['wedding_date'], 'booking_id' => $booking->id, 'active' => true],
-            );
+        foreach (['wedding' => 'wedding_date', 'birthday' => 'birthday'] as $type => $field) {
+            if (filled($data[$field] ?? null)) {
+                Occasion::updateOrCreate(
+                    ['phone' => \App\Services\Sms\SmsService::normalizePhone($booking->guest_phone), 'type' => $type],
+                    ['guest_name' => $booking->guest_name, 'date' => $data[$field], 'booking_id' => $booking->id, 'active' => true],
+                );
+            }
         }
 
         if ($notify) {

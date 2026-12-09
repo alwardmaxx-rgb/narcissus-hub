@@ -46,6 +46,7 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 </main>
 <nav class="bottom">
   <a href="{{ route('staff.tasks') }}" @class(['on' => request()->routeIs('staff.tasks')])><b>✓</b>المهام</a>
+  <a href="{{ route('staff.requests') }}" @class(['on' => request()->routeIs('staff.requests')])><b>🛎️</b>الطلبات @php($openReq = \App\Models\ServiceRequest::where('status', 'new')->count())@if($openReq)<span style="background:var(--bad);color:#fff;border-radius:999px;padding:0 7px;font-size:12px">{{ $openReq }}</span>@endif</a>
   <a href="{{ route('staff.rooms') }}" @class(['on' => request()->routeIs('staff.rooms')])><b>▦</b>الغرف</a>
   @if(auth()->user()->hasPermission('admin.panel'))<a href="{{ route('admin.dashboard') }}"><b>⌂</b>اللوحة</a>@endif
   <form method="post" action="{{ route('admin.logout') }}" style="flex:1;display:flex">@csrf<button style="flex:1;background:none;color:var(--muted);font-weight:normal;font-size:13px;padding:10px 4px"><b style="display:block;font-size:20px">↩</b>خروج</button></form>
@@ -60,6 +61,7 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
     btn.onclick = function () { Notification.requestPermission().then(function () { btn.style.display = 'none'; }); };
   }
   var last = +(localStorage.getItem('staffLastTask') || 0);
+  var lastReq = +(localStorage.getItem('staffLastRequest') || 0);
   function beep() { try { var c = new AudioContext(), o = c.createOscillator(); o.frequency.value = 880; o.connect(c.destination); o.start(); setTimeout(function () { o.stop(); }, 300); } catch (e) {} }
   function check(first) {
     fetch('{{ route('staff.feed') }}', {headers: {Accept: 'application/json'}, credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (f) {
@@ -74,6 +76,16 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
           if (!first && location.pathname === '{{ parse_url(route('staff.tasks'), PHP_URL_PATH) }}') setTimeout(function () { location.reload(); }, 1500);
         }
         last = f.latest_id; localStorage.setItem('staffLastTask', last);
+      }
+      if (f.latest_request_id > lastReq) {
+        if (!first || lastReq) {
+          beep();
+          if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+            navigator.serviceWorker.ready.then(function (sw) { sw.showNotification('🛎️ طلب من ضيف', {body: f.latest_request || '', icon: '/assets/img/icon-192.png', tag: 'request'}); });
+          }
+          if (!first && location.pathname === '{{ parse_url(route('staff.requests'), PHP_URL_PATH) }}') setTimeout(function () { location.reload(); }, 1500);
+        }
+        lastReq = f.latest_request_id; localStorage.setItem('staffLastRequest', lastReq);
       }
     }).catch(function () {});
   }

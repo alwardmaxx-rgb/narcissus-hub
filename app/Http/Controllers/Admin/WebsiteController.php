@@ -67,6 +67,19 @@ class WebsiteController extends Controller
             'occasions_enabled' => 'boolean',
             'anniversary_percent' => 'nullable|integer|min:1|max:90',
             'coupon_days' => 'nullable|integer|min:1|max:365',
+            // Guest stay (all optional so older forms keep working)
+            'wifi_password' => 'nullable|string|max:60',
+            'map_link' => 'nullable|url|max:300',
+            'google_review_url' => 'nullable|url|max:300',
+            'next_visit_percent' => 'nullable|integer|min:0|max:90',
+            'winback_percent' => 'nullable|integer|min:0|max:90',
+            'winback_days' => 'nullable|integer|min:30|max:730',
+            'points_per_night' => 'nullable|integer|min:0|max:1000',
+            'points_for_discount' => 'nullable|integer|min:1|max:100000',
+            'points_discount_percent' => 'nullable|integer|min:1|max:90',
+            'points_for_free_night' => 'nullable|integer|min:1|max:100000',
+            'late_checkout_fee' => 'nullable|integer|min:0',
+            'id_keep_days' => 'nullable|integer|min:1|max:365',
             'announcement_enabled' => 'boolean',
             'announcement_text' => 'nullable|string|max:200',
             'announcement_link' => ['nullable', 'string', 'max:200', 'regex:#^(/|https://)#'],
@@ -83,7 +96,8 @@ class WebsiteController extends Controller
         $data['occasions_enabled'] = $request->boolean('occasions_enabled') ? '1' : '0';
         $data['staff_sms'] = $request->boolean('staff_sms') ? '1' : '0';
         $data['announcement_enabled'] = $request->boolean('announcement_enabled') ? '1' : '0';
-        foreach (['anniversary_percent', 'coupon_days'] as $key) {
+        foreach (['anniversary_percent', 'coupon_days', 'next_visit_percent', 'winback_percent', 'winback_days', 'points_per_night',
+            'points_for_discount', 'points_discount_percent', 'points_for_free_night', 'late_checkout_fee', 'id_keep_days', 'map_link'] as $key) {
             if (($data[$key] ?? null) === null) {
                 unset($data[$key]); // keep the current value when the field was not sent
             }

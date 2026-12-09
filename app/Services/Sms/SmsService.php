@@ -34,54 +34,74 @@ class SmsService
         return $message;
     }
 
-    public function paymentRequest(Booking $booking): SmsMessage
+    /** Common fields of a booking for the templates. */
+    public static function bookingVars(Booking $booking): array
+    {
+        $booking->loadMissing('facility', 'rooms');
+
+        return [
+            'الاسم' => $booking->guest_name,
+            'رقم_الحجز' => $booking->code,
+            'المرفق' => $booking->facility->name,
+            'الوصول' => $booking->start_date->format('Y-m-d'),
+            'المغادرة' => $booking->end_date->format('Y-m-d'),
+            'الغرفة' => $booking->rooms->pluck('number')->implode('، ') ?: '—',
+            'المتبقي' => number_format($booking->remaining()),
+            'رابط_الخدمات' => $booking->guestUrl(),
+            'رابط_الدخول_المسبق' => $booking->guestUrl('precheckin'),
+            'رابط_التقييم' => $booking->guestUrl('review'),
+        ];
+    }
+
+    /** Send a template if it is switched on. */
+    public function template(Booking $booking, string $key, array $vars = [], ?string $event = null): ?SmsMessage
+    {
+        if (! Templates::enabled($key)) {
+            return null;
+        }
+
+        return $this->send($booking->guest_phone, $event ?? $key, Templates::render($key, $vars + self::bookingVars($booking)), $booking);
+    }
+
+    public function paymentRequest(Booking $booking): ?SmsMessage
     {
         $wallets = Wallet::where('active', true)->get()
             ->map(fn ($w) => "{$w->name}: {$w->merchant_number}")->implode("\n");
-        $deadline = $booking->hold_expires_at?->format('H:i');
 
-        return $this->send($booking->guest_phone, 'payment_request',
-            "مرحباً {$booking->guest_name}، حجزك رقم {$booking->code} في ".config('hotel.name')." محجوز مؤقتاً حتى {$deadline}.\n"
-            .'المطلوب: '.number_format($booking->amount_due_now)." ريال إلى:\n{$wallets}\n"
-            .'ثم أدخل رقم العملية في صفحة الحجز.', $booking);
+        return $this->template($booking, 'payment_request', [
+            'المهلة' => $booking->hold_expires_at?->format('H:i'),
+            'المبلغ' => number_format($booking->amount_due_now),
+            'المحافظ' => $wallets,
+        ]);
     }
 
-    public function paymentConfirmed(Booking $booking): SmsMessage
+    public function paymentConfirmed(Booking $booking): ?SmsMessage
     {
-        $remaining = $booking->remaining();
-        $extra = $remaining > 0 ? ' المتبقي عند الوصول: '.number_format($remaining).' ريال.' : '';
-
-        return $this->send($booking->guest_phone, 'confirmed',
-            "أهلاً بك {$booking->guest_name}! تم تأكيد حجزك {$booking->code} ({$booking->facility->name}) "
-            ."بتاريخ {$booking->start_date->format('Y-m-d')}. المدفوع: ".number_format($booking->amount_paid)." ريال.{$extra}", $booking);
+        return $this->template($booking, 'confirmed', [], 'confirmed');
     }
 
-    public function paymentRejected(Booking $booking, string $reason): SmsMessage
+    public function paymentRejected(Booking $booking, string $reason): ?SmsMessage
     {
-        return $this->send($booking->guest_phone, 'payment_rejected',
-            "عذراً، لم نتمكن من تأكيد الدفع لحجزك {$booking->code}: {$reason}. للتواصل: ".\App\Models\Setting::get('contact_phone'), $booking);
+        return $this->template($booking, 'payment_rejected', ['السبب' => $reason]);
     }
 
-    public function holdExpired(Booking $booking): SmsMessage
+    public function holdExpired(Booking $booking): ?SmsMessage
     {
-        return $this->send($booking->guest_phone, 'expired',
-            "انتهت مهلة الدفع لحجزك {$booking->code} وتم إلغاؤه. يمكنك الحجز من جديد عبر الموقع.", $booking);
+        return $this->template($booking, 'expired');
     }
 
-    public function arrivalReminder(Booking $booking): SmsMessage
+    public function arrivalReminder(Booking $booking): ?SmsMessage
     {
-        $remaining = $booking->remaining();
-        $extra = $remaining > 0 ? ' المتبقي: '.number_format($remaining).' ريال.' : '';
-
-        return $this->send($booking->guest_phone, 'arrival_reminder',
-            'تذكير: موعدك في '.config('hotel.name')." يوم {$booking->start_date->format('Y-m-d')} "
-            .'(تسجيل الدخول من '.config('hotel.checkin_time')."). حجز رقم {$booking->code}.{$extra}", $booking);
+        return $this->template($booking, 'arrival', [], 'arrival_reminder');
     }
 
-    public function checkoutReminder(Booking $booking): SmsMessage
+    public function checkoutReminder(Booking $booking): ?SmsMessage
     {
-        return $this->send($booking->guest_phone, 'checkout_reminder',
-            "صباح الخير {$booking->guest_name}، نذكّرك بأن موعد الخروج اليوم الساعة ".config('hotel.checkout_time')
-            .'. شكراً لاختيارك '.config('hotel.name').'.', $booking);
+        return $this->template($booking, 'checkout_morning', [], 'checkout_reminder');
+    }
+
+    public function checkedIn(Booking $booking): ?SmsMessage
+    {
+        return $this->template($booking, 'checkin');
     }
 }

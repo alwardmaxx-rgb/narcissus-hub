@@ -12,7 +12,7 @@ class Booking extends Model
     protected $fillable = [
         'code', 'source', 'created_by', 'facility_id', 'guest_name', 'guest_phone', 'start_date', 'end_date', 'quantity', 'guests',
         'total', 'discount', 'coupon_id', 'amount_due_now', 'amount_paid', 'status', 'hold_expires_at', 'confirmed_at',
-        'ezee_reservation_no', 'checked_out_at', 'arrival_reminder_sent_at', 'checkout_reminder_sent_at', 'notes',
+        'ezee_reservation_no', 'checked_out_at', 'checked_in_at', 'precheckin_at', 'id_type', 'id_number', 'id_file', 'arrival_time', 'thankyou_sent_at', 'arrival_reminder_sent_at', 'checkout_reminder_sent_at', 'notes',
     ];
 
     protected function casts(): array
@@ -24,6 +24,9 @@ class Booking extends Model
             'hold_expires_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'checked_out_at' => 'datetime',
+            'checked_in_at' => 'datetime',
+            'precheckin_at' => 'datetime',
+            'thankyou_sent_at' => 'datetime',
             'arrival_reminder_sent_at' => 'datetime',
             'checkout_reminder_sent_at' => 'datetime',
         ];
@@ -66,9 +69,54 @@ class Booking extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function charges(): HasMany
+    {
+        return $this->hasMany(BookingCharge::class);
+    }
+
+    public function serviceRequests(): HasMany
+    {
+        return $this->hasMany(ServiceRequest::class)->latest('id');
+    }
+
+    public function review(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
+    /** Room price plus extras (room service, late checkout...) */
+    public function billTotal(): int
+    {
+        return $this->total + (int) $this->charges()->sum('amount');
+    }
+
     public function remaining(): int
     {
-        return max(0, $this->total - $this->amount_paid);
+        return max(0, $this->billTotal() - $this->amount_paid);
+    }
+
+    public function nights(): int
+    {
+        return max(1, (int) $this->start_date->diffInDays($this->end_date));
+    }
+
+    /** Short secret in the guest's links, so nobody can open another guest's page by guessing the code. */
+    public function guestToken(): string
+    {
+        return substr(hash_hmac('sha256', 'guest|'.$this->code, (string) config('app.key')), 0, 10);
+    }
+
+    /** Link to the guest's own page: stay (services, extend, points), precheckin or review. */
+    public function guestUrl(string $page = 'stay'): string
+    {
+        return route('guest.'.$page, ['booking' => $this->code, 'token' => $this->guestToken()]);
+    }
+
+    /** In the hotel now (or arriving today) and not yet checked out. */
+    public function isStaying(): bool
+    {
+        return $this->status === \App\Enums\BookingStatus::Confirmed && ! $this->checked_out_at
+            && $this->start_date->lte(today()) && $this->end_date->gte(today());
     }
 
     public function getRouteKeyName(): string
