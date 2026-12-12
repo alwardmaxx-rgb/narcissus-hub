@@ -41,5 +41,7 @@ class DatabaseSeeder extends Seeder
                     'deposit_percent' => $deposit, 'max_guests' => $max, 'active' => false]);
             }
         }
+
+        $this->call(MenuSeeder::class);
     }
 }

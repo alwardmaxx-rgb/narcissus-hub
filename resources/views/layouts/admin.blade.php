@@ -3,7 +3,18 @@
 <header class="top">
   <strong>{{ config('hotel.name') }} · لوحة الإدارة</strong>
   <nav>
-    <a href="{{ route('admin.bookings') }}" @class(['on' => request()->routeIs('admin.bookings*')])>الحجوزات</a>
+    @if(auth()->user()->hasPermission('bookings.manage') || auth()->user()->hasPermission('payments.review'))
+      <a href="{{ route('admin.bookings') }}" @class(['on' => request()->routeIs('admin.bookings*')])>الحجوزات</a>
+    @endif
+    @if(auth()->user()->hasPermission('orders.manage'))
+      <a href="{{ route('admin.orders') }}" @class(['on' => request()->routeIs('admin.orders*')])>طلبات المطعم
+        @php($newOrders = \App\Models\MenuOrder::where('status','new')->count())
+        <span class="badge pending_payment" id="nav-new-orders" @if(!$newOrders) hidden @endif>{{ $newOrders }}</span>
+      </a>
+    @endif
+    @if(auth()->user()->hasPermission('menu.manage'))
+      <a href="{{ route('admin.menu') }}" @class(['on' => request()->routeIs('admin.menu*')])>المنيو</a>
+    @endif
     @if(auth()->user()->hasPermission('payments.review'))
       <a href="{{ route('admin.payments') }}" @class(['on' => request()->routeIs('admin.payments*')])>مراجعة الدفع
         @php($pending = \App\Models\Payment::where('status','submitted')->count())

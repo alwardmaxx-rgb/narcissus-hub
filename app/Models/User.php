@@ -22,6 +22,7 @@ class User extends Authenticatable
         'manager' => 'مدير مرفق',
         'accountant' => 'المحاسب',
         'reception' => 'الاستقبال',
+        'restaurant' => 'المطعم والكافيتريا',
     ];
 
     /** Which roles may do what. Admin can do everything. */
@@ -29,6 +30,10 @@ class User extends Authenticatable
         'payments.review' => ['accountant'],
         'bookings.manage' => ['reception', 'manager'],
         'settings.manage' => [],
+        // Guest food orders from the QR menu: see and move orders along.
+        'orders.manage' => ['restaurant', 'reception', 'manager'],
+        // Menu items, prices and availability.
+        'menu.manage' => ['restaurant', 'manager'],
     ];
 
     public function hasPermission(string $ability): bool
