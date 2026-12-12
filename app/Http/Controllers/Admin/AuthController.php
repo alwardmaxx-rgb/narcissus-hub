@@ -21,7 +21,7 @@ class AuthController extends Controller
         }
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.bookings'));
+        return redirect()->intended('/admin');
     }
 
     public function logout(Request $request)

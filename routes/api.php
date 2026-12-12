@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\PublicBookingController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,3 +12,10 @@ Route::middleware('throttle:public-booking')->group(function () {
     Route::get('/bookings/{booking}', [PublicBookingController::class, 'show']);
     Route::post('/bookings/{booking}/payments', [PublicBookingController::class, 'pay']);
 });
+
+// Restaurant menu opened from the guest QR code
+Route::middleware('throttle:menu-read')->group(function () {
+    Route::get('/menu', [MenuController::class, 'index']);
+    Route::get('/menu/orders/{order}', [MenuController::class, 'show']);
+});
+Route::post('/menu/orders', [MenuController::class, 'store'])->middleware('throttle:menu-order');
