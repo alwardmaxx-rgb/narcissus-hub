@@ -1,0 +1,5 @@
+# Send every request to the public folder, so .env and the code are never served.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
