@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 /**
  * The restaurant & cafeteria menu (prices in YER, calories approximate), from the printed menu.
  * Runs only when the menu is empty, so prices edited in /admin/menu are never overwritten.
- * Tortilla has no price on the printed menu: it stays hidden from guests until a price is set.
+ * Tortilla has no price on the printed menu: guests see it without a price and cannot order it until one is set in /admin/menu.
  */
 class MenuSeeder extends Seeder
 {
@@ -101,7 +101,7 @@ class MenuSeeder extends Seeder
             foreach ($items as $i => [$item, $itemEn, $price, $kcal, $image]) {
                 $category->items()->create([
                     'name' => $item, 'name_en' => $itemEn, 'price' => $price, 'kcal' => $kcal,
-                    'image' => $image, 'sort' => $i, 'available' => $price !== null,
+                    'image' => $image, 'sort' => $i, 'available' => true,
                 ]);
             }
         }

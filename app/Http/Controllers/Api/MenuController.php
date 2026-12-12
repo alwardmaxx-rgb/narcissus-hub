@@ -13,15 +13,15 @@ use Illuminate\Validation\Rule;
 
 class MenuController extends Controller
 {
-    /** The menu as guests see it: active categories, every item with whether it can be ordered now. */
+    /** The menu as guests see it: active categories, every item with whether it can be ordered now (switched on and priced). */
     public static function menu(): array
     {
         return MenuCategory::where('active', true)->orderBy('sort')->with('items')->get()
             ->map(fn (MenuCategory $c) => [
                 'id' => $c->id, 'name' => $c->name, 'name_en' => $c->name_en,
-                'items' => $c->items->filter(fn (MenuItem $i) => $i->price !== null)->values()->map(fn (MenuItem $i) => [
+                'items' => $c->items->map(fn (MenuItem $i) => [
                     'id' => $i->id, 'name' => $i->name, 'name_en' => $i->name_en, 'price' => $i->price,
-                    'kcal' => $i->kcal, 'image' => $i->imageUrl(), 'available' => $i->available,
+                    'kcal' => $i->kcal, 'image' => $i->imageUrl(), 'available' => $i->available && $i->price !== null,
                 ]),
             ])->filter(fn ($c) => $c['items']->isNotEmpty())->values()->all();
     }

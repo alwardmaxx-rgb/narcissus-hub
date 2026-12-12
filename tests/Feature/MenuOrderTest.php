@@ -118,7 +118,8 @@ class MenuOrderTest extends TestCase
         $this->seed(MenuSeeder::class);
         $this->assertSame(6, MenuCategory::count());
         $this->assertSame(65, MenuItem::count());
-        $this->assertFalse(MenuItem::where('name_en', 'Tortilla')->sole()->available);
+        $this->assertNull(MenuItem::where('name_en', 'Tortilla')->sole()->price);
+        $this->get('/menu')->assertSee('تورتيلا');
         $this->seed(MenuSeeder::class);
         $this->assertSame(65, MenuItem::count());
         foreach (MenuItem::pluck('image') as $image) {

@@ -132,11 +132,11 @@ $('back').href += location.search;
 
 $('cats').innerHTML = MENU.map((c, i) => `<a href="#c${c.id}" data-i="${i}">${esc(c.name)}</a>`).join('');
 $('menu').innerHTML = MENU.map(c => `<section id="c${c.id}"><h2>${esc(c.name)} <small>${esc(c.name_en)}</small></h2><div class="list">${
-  c.items.map(i => `<div class="item${i.available ? '' : ' na'}" data-id="${i.id}">
+  c.items.map(i => `<div class="item${i.available || i.price === null ? '' : ' na'}" data-id="${i.id}">
     ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy">` : ''}
     <div class="t"><b>${esc(i.name)}</b><div class="en">${esc(i.name_en)}</div>
-      <div class="p">${fmt(i.price)} ريال${i.kcal ? `<span>${fmt(i.kcal)} kcal</span>` : ''}</div></div>
-    ${i.available ? `<div class="qty"><button type="button" class="minus" aria-label="إنقاص" hidden>−</button><output hidden></output><button type="button" class="add" aria-label="إضافة ${esc(i.name)}">+</button></div>` : '<span class="en">غير متوفر الآن</span>'}
+      <div class="p">${i.price === null ? '<span style="margin:0">السعر يُحدد قريباً</span>' : fmt(i.price) + ' ريال'}${i.kcal ? `<span>${fmt(i.kcal)} kcal</span>` : ''}</div></div>
+    ${i.available ? `<div class="qty"><button type="button" class="minus" aria-label="إنقاص" hidden>−</button><output hidden></output><button type="button" class="add" aria-label="إضافة ${esc(i.name)}">+</button></div>` : (i.price === null ? '' : '<span class="en">غير متوفر الآن</span>')}
   </div>`).join('')}</div></section>`).join('');
 
 function render() {

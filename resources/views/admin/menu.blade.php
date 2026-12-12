@@ -6,7 +6,7 @@
 .items input{padding:5px}.items td{vertical-align:middle}
 .off{opacity:.55}
 </style>
-<p class="muted">هذا ما يراه الزائر في <a href="{{ route('menu') }}" target="_blank">صفحة المنيو</a>. الأسعار بالريال اليمني. الصنف بلا سعر لا يظهر للزائر. زر "نفد" يخفي الصنف مؤقتاً عن الطلب.</p>
+<p class="muted">هذا ما يراه الزائر في <a href="{{ route('menu') }}" target="_blank">صفحة المنيو</a>. الأسعار بالريال اليمني. الصنف بلا سعر يظهر للزائر بعبارة "السعر يُحدد قريباً" ولا يمكن طلبه حتى تضع سعره. زر "نفد" يخفي الصنف مؤقتاً عن الطلب.</p>
 @foreach($categories as $c)
 <div class="card">
   <form method="post" action="{{ route('admin.menu.categories.update', $c) }}" class="row">@csrf
