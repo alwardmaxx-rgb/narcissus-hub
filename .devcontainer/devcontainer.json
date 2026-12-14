@@ -1,0 +1,13 @@
+{
+  "name": "Narcissus Hub (تجربة)",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bookworm",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "نارسس هب", "onAutoForward": "openBrowser" }
+  },
+  "containerEnv": {
+    "TRUSTED_PROXIES": "*"
+  },
+  "postCreateCommand": "bash scripts/demo-setup.sh",
+  "postAttachCommand": "php artisan serve --host=0.0.0.0 --port=8000"
+}

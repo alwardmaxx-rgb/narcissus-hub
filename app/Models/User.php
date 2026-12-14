@@ -22,6 +22,8 @@ class User extends Authenticatable
         'manager' => 'مدير مرفق',
         'accountant' => 'المحاسب',
         'reception' => 'الاستقبال',
+        'supervisor' => 'مشرف التدبير',
+        'housekeeping' => 'عامل نظافة',
         'restaurant' => 'المطعم والكافيتريا',
     ];
 
@@ -30,6 +32,12 @@ class User extends Authenticatable
         'payments.review' => ['accountant'],
         'bookings.manage' => ['reception', 'manager'],
         'settings.manage' => [],
+        // The office panel (/admin). Housekeeping and supervisors use the staff app only.
+        'admin.panel' => ['accountant', 'reception', 'manager'],
+        // Staff app: see tasks and room board, mark rooms ready.
+        'staff.app' => ['reception', 'manager', 'supervisor', 'housekeeping'],
+        // Hand tasks to a specific worker (manager -> supervisor -> worker).
+        'tasks.assign' => ['manager', 'supervisor', 'reception'],
         // Guest food orders from the QR menu: see and move orders along.
         'orders.manage' => ['restaurant', 'reception', 'manager'],
         // Menu items, prices and availability.

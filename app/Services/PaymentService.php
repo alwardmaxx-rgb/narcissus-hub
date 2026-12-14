@@ -61,6 +61,28 @@ class PaymentService
         $this->applyVerified($payment, $actualAmount ?? $payment->amount, 'manual', $reviewer);
     }
 
+    /** Cash received at reception: recorded as verified by the staff member who took it. */
+    public function recordCash(Booking $booking, int $amount, User $staff): Payment
+    {
+        if (! in_array($booking->status, [BookingStatus::PendingPayment, BookingStatus::UnderReview, BookingStatus::Confirmed], true)) {
+            throw ValidationException::withMessages(['amount' => 'هذا الحجز لا يقبل دفعات.']);
+        }
+        if ($amount > $booking->remaining()) {
+            throw ValidationException::withMessages(['amount' => 'المبلغ أكبر من المتبقي على الحجز ('.number_format($booking->remaining()).' ريال).']);
+        }
+
+        $payment = Payment::create([
+            'booking_id' => $booking->id,
+            'wallet_id' => null,
+            'transaction_ref' => 'CASH-'.now()->format('YmdHis').'-'.$booking->id,
+            'amount' => $amount,
+            'method' => 'cash',
+        ]);
+        $this->applyVerified($payment, $amount, 'cash', $staff);
+
+        return $payment->fresh();
+    }
+
     public function reject(Payment $payment, User $reviewer, string $reason): void
     {
         $this->ensureOpen($payment);
