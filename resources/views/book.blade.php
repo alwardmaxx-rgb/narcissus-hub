@@ -18,6 +18,7 @@
 .bstatus{text-align:center;padding:10px 0}
 .bstatus .ico{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:var(--gold);color:#fff;font-size:30px}
 .bform button[disabled]{opacity:.55;cursor:not-allowed}
+#notice[hidden]{display:none}
 </style>
 @endpush
 
@@ -129,6 +130,18 @@ function pickFromType(type) {
   return ofKind.find(f => words.some(w => f.name.includes(w))) || ofKind[0] || null;
 }
 
+// Nothing bookable online (no active facility, or online booking switched off): say so at the top
+// instead of leaving an empty dropdown, and lock the form so nobody fills it in for nothing.
+function closeBooking(msg) {
+  $('facility').innerHTML = '<option value="">لا توجد مرافق متاحة للحجز من الموقع حالياً</option>';
+  document.querySelectorAll('#step-choose input, #step-choose select, #step-choose textarea').forEach(el => el.disabled = true);
+  $('quote').textContent = 'للحجز الآن تواصل معنا عبر واتساب أو الهاتف، والاستقبال يعمل 24 ساعة.';
+  $('notice').innerHTML = esc(msg || 'الحجز من الموقع غير متاح حالياً.') +
+    ' <a href="https://wa.me/967778880838?text=' + encodeURIComponent('مرحبًا، أرغب في الحجز في فندق نارسس صنعاء') +
+    '" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline;font-weight:700">احجز عبر واتساب</a>';
+  $('notice').hidden = false;
+}
+
 async function init() {
   const data = await call('/facilities');
   facilities = data.facilities; wallets = data.wallets;
@@ -140,7 +153,7 @@ async function init() {
   if (qs.get('coupon')) $('coupon').value = qs.get('coupon').toUpperCase();
   if (data.booking_notice) { $('notice').textContent = data.booking_notice; $('notice').hidden = false; }
   if (!data.online_booking && !qs.get('code')) facilities = [];
-  if (!facilities.length) { showErr($('err1'), 'الحجز من الموقع غير متاح حالياً. تواصل معنا عبر واتساب أو الهاتف.'); return; }
+  if (!facilities.length) { closeBooking(data.booking_notice); return; }
   $('facility').innerHTML = facilities.map(f => `<option value="${f.id}">${esc(f.kind_label)} · ${esc(f.name)}</option>`).join('');
   $('wallet').innerHTML = wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');
   $('wallets').innerHTML = '<tr><th>المحفظة</th><th>رقم التاجر</th><th>باسم</th></tr>' +
@@ -239,7 +252,7 @@ function render() {
   if (texts[s]) { [$('status-ico').textContent, $('status-title').textContent, $('status-text').textContent] = texts[s]; }
   if (s === 'under_review') setTimeout(async () => { booking = await call('/bookings/' + encodeURIComponent(booking.code)); render(); }, 20000);
 }
-init().catch(e => showErr($('err1'), e.message));
+init().catch(e => { if (!facilities.length) closeBooking('تعذّر تحميل المرافق، حاول بعد قليل.'); else showErr($('err1'), e.message); });
 })();
 </script>
 @endpush
