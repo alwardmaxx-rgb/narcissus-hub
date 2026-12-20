@@ -17,8 +17,11 @@ class DashboardController extends Controller
     {
         // Restaurant and housekeeping staff have no office panel: send them to their own page.
         $user = auth()->user();
+        if (\App\Support\StaffApp::active()) {
+            return redirect(\App\Support\StaffApp::home($user));
+        }
         if (! $user->hasPermission('admin.panel')) {
-            return redirect()->route($user->hasPermission('orders.manage') ? 'admin.orders' : 'staff.tasks');
+            return redirect()->route($user->homeRoute());
         }
 
         $today = CarbonImmutable::today();

@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         if ($proxies = env('TRUSTED_PROXIES') ?: (env('CODESPACE_NAME') ? '*' : null)) {
             $middleware->trustProxies(at: $proxies === '*' ? '*' : explode(',', $proxies));
         }
-        $middleware->alias(['permission' => EnsurePermission::class]);
+        $middleware->alias(['permission' => EnsurePermission::class, 'app.token' => \App\Http\Middleware\AuthenticateAppToken::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

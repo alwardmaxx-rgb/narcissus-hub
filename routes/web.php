@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\WebsiteController;
 use App\Http\Controllers\Api\MenuController as PublicMenu;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\StaffAppController;
 use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
 
@@ -139,6 +140,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
 });
 
 // Staff app (installable on the phone's home screen): housekeeping tasks and room board.
+Route::prefix('staff')->name('staff.')->middleware(['auth', 'permission:requests.handle'])->group(function () {
+    // Guests' room-service requests: also the room-service staff, who see nothing else.
+    Route::get('requests', [StaffController::class, 'requests'])->name('requests');
+    Route::post('requests/{serviceRequest}', [StaffController::class, 'updateRequest'])->name('requests.update');
+});
 Route::prefix('staff')->name('staff.')->middleware(['auth', 'permission:staff.app'])->group(function () {
     Route::get('/', [StaffController::class, 'tasks'])->name('tasks');
     Route::get('rooms', [StaffController::class, 'rooms'])->name('rooms');
@@ -148,6 +154,11 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'permission:staff.ap
     Route::post('tasks/{task}/done', [StaffController::class, 'done'])->name('tasks.done');
     Route::post('tasks/{task}/assign', [StaffController::class, 'assign'])->name('tasks.assign');
     Route::post('rooms/{room}/status', [StaffController::class, 'roomStatus'])->name('rooms.status');
-    Route::get('requests', [StaffController::class, 'requests'])->name('requests');
-    Route::post('requests/{serviceRequest}', [StaffController::class, 'updateRequest'])->name('requests.update');
+});
+
+// The Android staff app «طاقم نارسس»: same pages in a mobile design, plus the sign-in key for notifications.
+Route::prefix('app')->name('app.')->middleware('auth')->group(function () {
+    Route::get('/', [StaffAppController::class, 'home'])->name('home');
+    Route::get('account', [StaffAppController::class, 'account'])->name('account');
+    Route::post('token', [StaffAppController::class, 'token'])->middleware('throttle:10,1')->name('token');
 });

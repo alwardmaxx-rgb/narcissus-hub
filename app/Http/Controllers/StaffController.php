@@ -26,7 +26,7 @@ class StaffController extends Controller
             ->when($user->role === 'housekeeping', fn ($q) => $q->where(fn ($w) => $w->whereNull('assigned_to')->orWhere('assigned_to', $user->id)))
             ->orderBy('due_date')->orderByRaw("case type when 'prepare' then 0 when 'clean' then 1 else 2 end");
 
-        return view('staff.tasks', [
+        return view(\App\Support\StaffApp::view('staff.tasks'), [
             'tasks' => $query->limit(200)->get(),
             'day' => $day,
             'workers' => $user->hasPermission('tasks.assign') ? User::whereIn('role', ['housekeeping', 'supervisor'])->orderBy('name')->get() : collect(),
@@ -39,7 +39,7 @@ class StaffController extends Controller
         $facilities = Facility::whereHas('rooms')->with(['rooms' => fn ($q) => $q->where('active', true)->with(['bookings' => fn ($b) => $b
             ->where('status', 'confirmed')->whereNull('checked_out_at')->whereDate('end_date', '>=', today())->orderBy('start_date')])])->get();
 
-        return view('staff.rooms', compact('facilities'));
+        return view(\App\Support\StaffApp::view('staff.rooms'), compact('facilities'));
     }
 
     /** Polled by the app every 30 s to raise a notification when new tasks arrive. */
@@ -118,7 +118,7 @@ class StaffController extends Controller
             ->when($show === 'done', fn ($q) => $q->whereNotIn('status', ['new', 'in_progress'])->where('updated_at', '>=', now()->subDays(2)))
             ->orderByRaw("case status when 'new' then 0 when 'in_progress' then 1 else 2 end")->latest('id')->limit(100)->get();
 
-        return view('staff.requests', compact('requests', 'show'));
+        return view(\App\Support\StaffApp::view('staff.requests'), compact('requests', 'show'));
     }
 
     public function updateRequest(Request $request, ServiceRequest $serviceRequest, \App\Services\GuestService $guests)

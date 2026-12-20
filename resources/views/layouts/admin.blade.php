@@ -16,11 +16,13 @@
         @if($lowReviews)<span class="badge cancelled">{{ $lowReviews }}</span>@endif
       </a>
     @endif
-    @if(auth()->user()->hasPermission('staff.app'))
+    @if(auth()->user()->hasPermission('requests.handle'))
       <a href="{{ route('staff.requests') }}">طلبات الغرف
         @php($newRequests = \App\Models\ServiceRequest::where('status', 'new')->count())
         @if($newRequests)<span class="badge pending_payment">{{ $newRequests }}</span>@endif
       </a>
+    @endif
+    @if(auth()->user()->hasPermission('staff.app'))
       <a href="{{ route('staff.tasks') }}">تطبيق الطاقم</a>
     @endif
     @if(auth()->user()->hasPermission('orders.manage'))

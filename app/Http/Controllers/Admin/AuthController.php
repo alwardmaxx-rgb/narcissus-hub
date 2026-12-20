@@ -10,7 +10,7 @@ class AuthController extends Controller
 {
     public function show()
     {
-        return view('admin.login');
+        return view(\App\Support\StaffApp::view('admin.login'));
     }
 
     public function login(Request $request)
@@ -22,14 +22,14 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
+        if (\App\Support\StaffApp::active()) {
+            return redirect(\App\Support\StaffApp::home($user));
+        }
         if ($user->hasPermission('admin.panel')) {
             return redirect()->intended(route('admin.dashboard'));
         }
-        if ($user->hasPermission('orders.manage')) {
-            return redirect()->route('admin.orders');
-        }
 
-        return redirect()->route('staff.tasks');
+        return redirect()->route($user->homeRoute());
     }
 
     public function logout(Request $request)

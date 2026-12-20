@@ -11,7 +11,7 @@ class MenuController extends Controller
 {
     public function index()
     {
-        return view('admin.menu', ['categories' => MenuCategory::orderBy('sort')->with('items')->get()]);
+        return view(\App\Support\StaffApp::view('admin.menu'), ['categories' => MenuCategory::orderBy('sort')->with('items')->get()]);
     }
 
     public function saveItem(Request $request, ?MenuItem $item = null)

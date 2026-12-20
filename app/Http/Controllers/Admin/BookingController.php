@@ -26,18 +26,21 @@ class BookingController extends Controller
             ->when($request->source, fn ($q, $s) => $q->where('source', $s))
             ->when($request->date, fn ($q, $d) => $q->whereDate('start_date', '<=', $d)->whereDate('end_date', '>=', $d))
             ->when($request->facility, fn ($q, $f) => $q->where('facility_id', $f))
+            // Staff app tabs: today's arrivals and departures.
+            ->when($request->arrive === 'today', fn ($q) => $q->where('status', BookingStatus::Confirmed)->whereDate('start_date', today()))
+            ->when($request->leave === 'today', fn ($q) => $q->where('status', BookingStatus::Confirmed)->whereDate('end_date', today())->whereNull('checked_out_at'))
             ->when($request->q, fn ($q, $term) => $q->where(fn ($w) => $w->where('code', 'like', "%{$term}%")
                 ->orWhere('guest_name', 'like', "%{$term}%")->orWhere('guest_phone', 'like', "%{$term}%")))
             ->latest()->paginate(30);
 
-        return view('admin.bookings', compact('bookings'));
+        return view(\App\Support\StaffApp::view('admin.bookings'), compact('bookings'));
     }
 
     public function show(Booking $booking)
     {
         $booking->load('charges.user', 'serviceRequests', 'review', 'rooms', 'tasks.assignee', 'tasks.doneBy', 'facility', 'creator', 'payments.wallet', 'payments.reviewer', 'smsMessages');
 
-        return view('admin.booking', compact('booking'));
+        return view(\App\Support\StaffApp::view('admin.booking'), compact('booking'));
     }
 
     public function linkEzee(Request $request, Booking $booking)

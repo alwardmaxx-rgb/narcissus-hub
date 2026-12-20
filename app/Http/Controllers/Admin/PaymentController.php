@@ -13,6 +13,15 @@ class PaymentController extends Controller
     {
         $payments = Payment::with('booking', 'wallet')->where('status', 'submitted')->oldest()->get();
 
+        if (\App\Support\StaffApp::active()) {
+            // The app also shows what was reviewed today.
+            $show = request()->query('show', 'pending');
+            $reviewed = Payment::with('booking', 'wallet', 'reviewer')->whereDate('reviewed_at', today())
+                ->where('status', $show === 'rejected' ? 'rejected' : 'verified')->latest('reviewed_at')->limit(100)->get();
+
+            return view('app.payments', compact('payments', 'show', 'reviewed'));
+        }
+
         return view('admin.payments', compact('payments'));
     }
 

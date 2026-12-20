@@ -19,7 +19,7 @@ class MenuOrderController extends Controller
             ->orderByRaw("CASE status WHEN 'new' THEN 0 WHEN 'preparing' THEN 1 WHEN 'on_the_way' THEN 2 ELSE 3 END")
             ->latest()->limit(200)->get();
 
-        return view('admin.orders', [
+        return view(\App\Support\StaffApp::view('admin.orders'), [
             'orders' => $orders,
             'show' => $show,
             'todayTotal' => MenuOrder::where('created_at', '>=', now()->startOfDay())->where('status', 'delivered')->sum('total'),

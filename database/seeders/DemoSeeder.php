@@ -82,7 +82,7 @@ class DemoSeeder extends Seeder
             }
         }
 
-        foreach ([['accountant', 'المحاسب التجريبي'], ['reception', 'الاستقبال التجريبي'], ['manager', 'مدير المرفق التجريبي'], ['supervisor', 'مشرف التدبير التجريبي'], ['housekeeping', 'عامل النظافة التجريبي']] as [$role, $name]) {
+        foreach ([['accountant', 'المحاسب التجريبي'], ['reception', 'الاستقبال التجريبي'], ['manager', 'مدير المرفق التجريبي'], ['supervisor', 'مشرف التدبير التجريبي'], ['housekeeping', 'عامل النظافة التجريبي'], ['restaurant', 'المطعم التجريبي'], ['room_service', 'خدمة الغرف التجريبي']] as [$role, $name]) {
             User::firstOrCreate(['email' => "{$role}@demo.test"], ['name' => $name, 'role' => $role, 'password' => 'demo12345']);
         }
     }

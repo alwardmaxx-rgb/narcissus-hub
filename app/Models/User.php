@@ -25,6 +25,7 @@ class User extends Authenticatable
         'supervisor' => 'مشرف التدبير',
         'housekeeping' => 'عامل نظافة',
         'restaurant' => 'المطعم والكافيتريا',
+        'room_service' => 'خدمة الغرف',
     ];
 
     /** Which roles may do what. Admin can do everything. */
@@ -42,7 +43,26 @@ class User extends Authenticatable
         'orders.manage' => ['restaurant', 'reception', 'manager'],
         // Menu items, prices and availability.
         'menu.manage' => ['restaurant', 'manager'],
+        // Guests' room-service requests (towels, food to the room, maintenance).
+        'requests.handle' => ['reception', 'manager', 'supervisor', 'housekeeping', 'room_service'],
     ];
+
+    /** Where each role lands after signing in (website and staff app). */
+    public function homeRoute(): string
+    {
+        return match (true) {
+            $this->hasPermission('admin.panel') => 'admin.dashboard',
+            $this->hasPermission('orders.manage') => 'admin.orders',
+            $this->hasPermission('staff.app') => 'staff.tasks',
+            $this->hasPermission('requests.handle') => 'staff.requests',
+            default => 'admin.login',
+        };
+    }
+
+    public function appTokens(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AppToken::class);
+    }
 
     public function hasPermission(string $ability): bool
     {

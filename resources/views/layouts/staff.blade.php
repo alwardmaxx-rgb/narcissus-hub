@@ -45,9 +45,9 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
   @yield('content')
 </main>
 <nav class="bottom">
-  <a href="{{ route('staff.tasks') }}" @class(['on' => request()->routeIs('staff.tasks')])><b>✓</b>المهام</a>
+  @if(auth()->user()->hasPermission('staff.app'))<a href="{{ route('staff.tasks') }}" @class(['on' => request()->routeIs('staff.tasks')])><b>✓</b>المهام</a>@endif
   <a href="{{ route('staff.requests') }}" @class(['on' => request()->routeIs('staff.requests')])><b>🛎️</b>الطلبات @php($openReq = \App\Models\ServiceRequest::where('status', 'new')->count())@if($openReq)<span style="background:var(--bad);color:#fff;border-radius:999px;padding:0 7px;font-size:12px">{{ $openReq }}</span>@endif</a>
-  <a href="{{ route('staff.rooms') }}" @class(['on' => request()->routeIs('staff.rooms')])><b>▦</b>الغرف</a>
+  @if(auth()->user()->hasPermission('staff.app'))<a href="{{ route('staff.rooms') }}" @class(['on' => request()->routeIs('staff.rooms')])><b>▦</b>الغرف</a>@endif
   @if(auth()->user()->hasPermission('admin.panel'))<a href="{{ route('admin.dashboard') }}"><b>⌂</b>اللوحة</a>@endif
   <form method="post" action="{{ route('admin.logout') }}" style="flex:1;display:flex">@csrf<button style="flex:1;background:none;color:var(--muted);font-weight:normal;font-size:13px;padding:10px 4px"><b style="display:block;font-size:20px">↩</b>خروج</button></form>
 </nav>
@@ -60,6 +60,7 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
     btn.style.display = 'block';
     btn.onclick = function () { Notification.requestPermission().then(function () { btn.style.display = 'none'; }); };
   }
+  if (!{{ auth()->user()->hasPermission('staff.app') ? 'true' : 'false' }}) return;
   var last = +(localStorage.getItem('staffLastTask') || 0);
   var lastReq = +(localStorage.getItem('staffLastRequest') || 0);
   function beep() { try { var c = new AudioContext(), o = c.createOscillator(); o.frequency.value = 880; o.connect(c.destination); o.start(); setTimeout(function () { o.stop(); }, 300); } catch (e) {} }

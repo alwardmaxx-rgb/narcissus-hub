@@ -20,3 +20,9 @@ Route::middleware('throttle:menu-read')->group(function () {
     Route::get('/menu/orders/{order}', [MenuController::class, 'show']);
 });
 Route::post('/menu/orders', [MenuController::class, 'store'])->middleware('throttle:menu-order');
+
+// Staff app notifications: the phone checks every 30 seconds with its own key.
+Route::prefix('staff-app')->middleware(['app.token', 'throttle:20,1'])->group(function () {
+    Route::get('/feed', [\App\Http\Controllers\StaffAppController::class, 'feed']);
+    Route::post('/logout', [\App\Http\Controllers\StaffAppController::class, 'revoke']);
+});
