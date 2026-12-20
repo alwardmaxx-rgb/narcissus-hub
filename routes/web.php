@@ -45,7 +45,7 @@ Route::get('/menu', fn () => view('menu', ['menu' => PublicMenu::menu()]))->name
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [AuthController::class, 'show'])->name('login');
-    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
 
     Route::post('logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 

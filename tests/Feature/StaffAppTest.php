@@ -175,4 +175,20 @@ class StaffAppTest extends TestCase
         $user->update(['role' => 'nobody']);
         $this->feed($key)->assertUnauthorized();
     }
+
+    public function test_wrong_passwords_lock_only_that_email_with_a_clear_message(): void
+    {
+        $this->user('restaurant');
+        $this->user('accountant');
+        for ($i = 0; $i < 5; $i++) {
+            $this->withHeaders(self::APP)->post('/admin/login', ['email' => 'restaurant@x.test', 'password' => 'wrong'])->assertSessionHasErrors('email');
+        }
+        $this->withHeaders(self::APP)->post('/admin/login', ['email' => 'restaurant@x.test', 'password' => 'secret123'])
+            ->assertRedirect()->assertSessionHasErrors(['email' => 'محاولات دخول كثيرة. انتظر دقيقة ثم حاول مرة أخرى، وتأكد من البريد وكلمة المرور.']);
+        $this->assertGuest();
+
+        // A colleague on the same network still signs in.
+        $this->withHeaders(self::APP)->post('/admin/login', ['email' => 'accountant@x.test', 'password' => 'secret123'])->assertRedirect('/admin/payments');
+        $this->assertAuthenticated();
+    }
 }

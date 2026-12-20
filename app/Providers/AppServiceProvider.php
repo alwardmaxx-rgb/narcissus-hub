@@ -31,6 +31,16 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Sign-in: counted per email, so one employee's wrong attempts never lock out the others (the site sits
+        // behind Hostinger's CDN, where many visitors can share an address). A clear message, not a bare 429 page.
+        RateLimiter::for('login', function (Request $request) {
+            $tooMany = fn () => back()->withErrors(['email' => 'محاولات دخول كثيرة. انتظر دقيقة ثم حاول مرة أخرى، وتأكد من البريد وكلمة المرور.'])->onlyInput('email');
+
+            return [
+                Limit::perMinute(5)->by('login:'.mb_strtolower(trim((string) $request->input('email'))).'|'.$request->ip())->response($tooMany),
+                Limit::perMinute(60)->by('login-ip:'.$request->ip())->response($tooMany),
+            ];
+        });
         RateLimiter::for('public-booking', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         // Reading the menu and polling an order's status is frequent; placing orders is not.
         RateLimiter::for('menu-read', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
