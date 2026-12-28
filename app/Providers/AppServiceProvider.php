@@ -41,6 +41,17 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(60)->by('login-ip:'.$request->ip())->response($tooMany),
             ];
         });
+        // The same limits for the staff app, which signs in over JSON.
+        RateLimiter::for('staff-login', function (Request $request) {
+            $tooMany = fn () => response()->json(['message' => 'محاولات دخول كثيرة. انتظر دقيقة ثم حاول مرة أخرى، وتأكد من البريد وكلمة المرور.'], 429);
+
+            return [
+                Limit::perMinute(5)->by('login:'.mb_strtolower(trim((string) $request->input('email'))).'|'.$request->ip())->response($tooMany),
+                Limit::perMinute(60)->by('login-ip:'.$request->ip())->response($tooMany),
+            ];
+        });
+        // One phone refreshing its open screen; counted per employee, not per hotel network.
+        RateLimiter::for('staff-api', fn (Request $request) => Limit::perMinute(120)->by('staff:'.$request->user()?->id));
         RateLimiter::for('public-booking', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         // Reading the menu and polling an order's status is frequent; placing orders is not.
         RateLimiter::for('menu-read', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
