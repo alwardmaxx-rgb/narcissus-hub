@@ -47,4 +47,10 @@ class StaffTask extends Model
     {
         return $query->whereIn('status', ['open', 'in_progress']);
     }
+
+    /** Workers see their own tasks and the unassigned ones; everyone else sees all. */
+    public function scopeVisibleTo($query, User $user)
+    {
+        return $query->when($user->role === 'housekeeping', fn ($q) => $q->where(fn ($w) => $w->whereNull('assigned_to')->orWhere('assigned_to', $user->id)));
+    }
 }

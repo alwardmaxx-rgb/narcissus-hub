@@ -59,6 +59,16 @@ class User extends Authenticatable
         };
     }
 
+    /** Changing the password or the role signs the person out of the staff app on every phone. */
+    protected static function booted(): void
+    {
+        static::updated(function (User $user): void {
+            if ($user->wasChanged(['password', 'role'])) {
+                $user->appTokens()->delete();
+            }
+        });
+    }
+
     public function appTokens(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(AppToken::class);

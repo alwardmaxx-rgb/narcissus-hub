@@ -1,0 +1,34 @@
+name: narcissus_staff
+description: "طاقم نارسس: تطبيق موظفي فندق نارسس"
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+version: 2.0.0+20
+
+environment:
+  sdk: ^3.14.4
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  flutter_riverpod: ^3.5.0
+  http: ^1.7.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/img/
+    - assets/demo/
+  fonts:
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal_400Regular.ttf
+        - asset: assets/fonts/Tajawal_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Tajawal_800ExtraBold.ttf
+          weight: 800

@@ -72,6 +72,12 @@ class StaffApp
         return $out;
     }
 
+    /** Section names for the Flutter app, in the same order and by the same rules: payments, bookings, orders... */
+    public static function sectionKeys(User $user): array
+    {
+        return array_map(fn (array $section): string => substr($section['route'], strpos($section['route'], '.') + 1), self::sections($user));
+    }
+
     /** The first page the app opens for this user. */
     public static function home(User $user): string
     {

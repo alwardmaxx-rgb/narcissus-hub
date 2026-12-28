@@ -61,6 +61,8 @@
 
 ### تطبيق الأندرويد «طاقم نارسس»
 تطبيق واحد لكل الموظفين: يفتح لكل موظف قسمه بتصميم الجوال ويرن عند كل جديد في قسمه (يفحص كل 30 ثانية). الكود والتعليمات في [`apps/staff-android`](apps/staff-android/README.md)، ويبنيه GitHub تلقائياً (Actions ← Staff Android app).
+
+التطبيق الجديد مبني بـ Flutter في [`apps/staff_app`](apps/staff_app/README.md)، ويبنيه GitHub تلقائياً (Actions ← Staff app (Flutter)).
 عند النشر يلزم `php artisan migrate --force` لإنشاء جدول مفاتيح الجوالات `app_tokens`.
 
 ## التجربة المجانية قبل النشر (GitHub Codespaces)

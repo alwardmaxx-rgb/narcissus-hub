@@ -36,6 +36,19 @@ class ServiceRequest extends Model
         return $this->belongsTo(User::class, 'handled_by');
     }
 
+    /** Extending a stay or a late checkout waits for the front desk. */
+    public const DESK_ONLY = ['extend', 'late_checkout'];
+
+    public function isDeskOnly(): bool
+    {
+        return in_array($this->type, self::DESK_ONLY, true);
+    }
+
+    public function scopeVisibleTo($query, User $user)
+    {
+        return $query->when(! $user->hasPermission('bookings.manage'), fn ($q) => $q->whereNotIn('type', self::DESK_ONLY));
+    }
+
     public function statusLabel(): string
     {
         return in_array($this->type, ['extend', 'late_checkout'], true)
