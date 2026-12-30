@@ -21,7 +21,11 @@ class AuthController extends Controller
         }
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.bookings'));
+        if (! $request->user()->hasPermission('admin.panel')) {
+            return redirect()->route('staff.tasks');
+        }
+
+        return redirect()->intended(route('admin.dashboard'));
     }
 
     public function logout(Request $request)

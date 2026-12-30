@@ -54,6 +54,12 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // GitHub Codespaces: the public https address of port 8000, so links and redirects
+    // (e.g. to /admin/login) do not point at localhost.
+    'codespace_url' => env('CODESPACE_NAME')
+        ? 'https://'.env('CODESPACE_NAME').'-8000.'.env('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'app.github.dev')
+        : null,
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

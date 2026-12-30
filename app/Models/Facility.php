@@ -23,6 +23,11 @@ class Facility extends Model
         return ['active' => 'boolean', 'units' => 'integer', 'price' => 'integer', 'deposit_percent' => 'integer', 'max_guests' => 'integer'];
     }
 
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class)->orderBy('number');
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
