@@ -10,4 +10,6 @@ return [
     'checkout_reminder_time' => env('CHECKOUT_REMINDER_TIME', '08:00'),
     'checkin_time' => env('CHECKIN_TIME', '14:00'),
     'checkout_time' => env('CHECKOUT_TIME', '12:00'),
+    // Staff phones that get an SMS for every new guest food order (comma separated).
+    'order_notify_phones' => array_values(array_filter(array_map('trim', explode(',', (string) env('ORDER_NOTIFY_PHONES', ''))))),
 ];
