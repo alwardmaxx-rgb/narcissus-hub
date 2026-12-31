@@ -17,7 +17,7 @@ button,.btn{font:inherit;background:var(--accent);color:#fff;border:0;border-rad
 button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}button.danger{background:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.muted{color:var(--muted)}
 .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;background:#eef1f4}.badge.confirmed{background:#dafbe1;color:var(--ok)}
-.badge.under_review,.badge.pending_payment{background:#fff8c5;color:var(--warn)}.badge.cancelled,.badge.expired,.badge.rejected{background:#ffebe9;color:var(--bad)}
+.badge.under_review,.badge.awaiting_confirmation,.badge.pending_payment{background:#fff8c5;color:var(--warn)}.badge.cancelled,.badge.expired,.badge.rejected{background:#ffebe9;color:var(--bad)}
 .flash{background:var(--accent-soft);border:1px solid var(--accent);padding:10px;border-radius:8px;margin-bottom:12px}.errors{background:#ffebe9;border:1px solid var(--bad);padding:10px;border-radius:8px;margin-bottom:12px}
 .row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}

@@ -30,7 +30,7 @@ class PaymentController extends Controller
         $data = $request->validate(['actual_amount' => 'nullable|integer|min:1']);
         $service->approve($payment, $request->user(), $data['actual_amount'] ?? null);
 
-        return back()->with('ok', "تم تأكيد الدفعة للحجز {$payment->booking->code}.");
+        return back()->with('ok', PaymentService::approvedMessage($payment));
     }
 
     public function reject(Request $request, Payment $payment, PaymentService $service)

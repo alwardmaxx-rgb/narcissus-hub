@@ -19,6 +19,8 @@ class Setting extends Model
 
     public const DEFAULTS = [
         'online_booking' => '1',
+        // manual = staff press «تأكيد الحجز» · auto = confirmed as soon as the payment is verified
+        'booking_confirmation' => 'manual',
         'staff_sms' => '0',
         'occasions_enabled' => '1',
         'anniversary_percent' => '20',
@@ -91,6 +93,11 @@ class Setting extends Model
             static::updateOrCreate(['key' => $key], ['value' => $value]);
         }
         Cache::forget('settings');
+    }
+
+    public static function autoConfirm(): bool
+    {
+        return self::get('booking_confirmation') === 'auto';
     }
 
     public static function onlineBooking(): bool

@@ -11,6 +11,7 @@ use App\Services\Sms\SmsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** What the front desk does with a booking. Shared by the office panel and the staff app. */
 class DeskService
@@ -83,6 +84,17 @@ class DeskService
         }
 
         return $booking;
+    }
+
+    /** Staff confirm a booking themselves, whether or not it is paid. The guest gets the confirmation message. */
+    public function confirm(Booking $booking): void
+    {
+        // Only one of two people pressing the button at the same moment gets through.
+        $open = array_filter(BookingStatus::cases(), fn (BookingStatus $s): bool => $s->canConfirm());
+        if (! Booking::whereKey($booking->id)->whereIn('status', $open)->update(['status' => BookingStatus::Confirmed])) {
+            throw ValidationException::withMessages(['booking' => 'لا يمكن تأكيد هذا الحجز: حالته الآن «'.$booking->fresh()->status->label().'».']);
+        }
+        $this->bookings->confirm($booking->refresh());
     }
 
     public function cancel(Booking $booking, string $reason): void

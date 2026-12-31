@@ -22,7 +22,10 @@
     <td>{{ $b->guest_name }}<br><span class="muted">{{ $b->guest_phone }}</span></td>
     <td>{{ $b->start_date->format('Y-m-d') }}@if(!$b->start_date->eq($b->end_date)) ← {{ $b->end_date->format('Y-m-d') }}@endif</td>
     <td>{{ number_format($b->amount_paid) }} / {{ number_format($b->total) }}</td>
-    <td><span class="badge {{ $b->status->value }}">{{ $b->status->label() }}</span></td>
+    <td><span class="badge {{ $b->status->value }}">{{ $b->status->label() }}</span>
+      @if($b->status->canConfirm() && auth()->user()->hasPermission('bookings.manage'))
+      <form method="post" action="{{ route('admin.bookings.confirm', $b) }}" style="margin-top:6px" onsubmit="return confirm('تأكيد الحجز {{ $b->code }} وإرسال رسالة التأكيد للزائر؟')">@csrf<button style="padding:4px 12px">✓ تأكيد الحجز</button></form>
+      @endif</td>
     <td>{{ \App\Models\Booking::SOURCES[$b->source] ?? $b->source }}</td>
     <td>{{ $b->ezee_reservation_no ?? ($b->status->value==='confirmed' ? 'بانتظار الإدخال' : '—') }}</td>
   </tr>

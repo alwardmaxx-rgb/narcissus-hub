@@ -47,6 +47,13 @@ class BookingController extends Controller
         return back()->with('ok', 'تم ربط الحجز برقم eZee.');
     }
 
+    public function confirm(Booking $booking, DeskService $desk)
+    {
+        $desk->confirm($booking);
+
+        return back()->with('ok', "تم تأكيد الحجز {$booking->code} وإبلاغ الزائر.");
+    }
+
     public function cancel(Request $request, Booking $booking, DeskService $desk)
     {
         $data = $request->validate(['reason' => 'required|string|max:200']);

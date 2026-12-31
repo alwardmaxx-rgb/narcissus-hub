@@ -96,7 +96,7 @@ class GuestController extends Controller
     public function savePrecheckin(Request $request, Booking $booking, string $token)
     {
         $this->check($booking, $token);
-        abort_unless(in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::UnderReview, BookingStatus::PendingPayment], true) && ! $booking->checked_out_at, 422);
+        abort_unless(in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::AwaitingConfirmation, BookingStatus::UnderReview, BookingStatus::PendingPayment], true) && ! $booking->checked_out_at, 422);
         $data = $request->validate([
             'id_type' => 'required|in:'.implode(',', array_keys(self::ID_TYPES)),
             'id_number' => 'required|string|max:40',

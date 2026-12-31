@@ -61,6 +61,21 @@ class BookingDetailPage extends ConsumerWidget {
           Center(child: Ltr(b.guestPhone, style: context.text.bodySmall)),
         ]),
       ),
+      if (canAct && b.canConfirm) ...[
+        const SizedBox(height: 12),
+        ActionButton(
+          label: 'تأكيد الحجز',
+          icon: Icons.check_rounded,
+          color: context.tones.good,
+          onPressed: () async {
+            final yes = await confirmSheet(context,
+                title: 'تأكيد حجز ${b.guestName}',
+                body: b.paid < b.dueNow ? 'لم يكتمل المبلغ المطلوب (${money(b.dueNow - b.paid)}). ستصل للزائر رسالة التأكيد.' : 'ستصل للزائر رسالة التأكيد.',
+                confirm: 'تأكيد الحجز');
+            if (yes) await send('confirm');
+          },
+        ),
+      ],
       if (canAct && b.confirmed) ...[
         const SizedBox(height: 12),
         arrived

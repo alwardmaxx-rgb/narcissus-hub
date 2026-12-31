@@ -244,13 +244,14 @@ function render() {
   $('due').textContent = fmt(due); if (!$('amount').value) $('amount').value = due;
   $('deadline').textContent = booking.hold_expires_at ? new Date(booking.hold_expires_at).toLocaleTimeString('ar-YE', {hour: '2-digit', minute: '2-digit'}) : '';
   const texts = {
-    under_review: ['⏳', 'نراجع الدفع الآن', 'استلمنا رقم العملية، وسيؤكد المحاسب حجزك خلال دقائق وتصلك رسالة SMS. يمكنك إغلاق الصفحة.'],
+    under_review: ['⏳', 'نراجع الدفع الآن', 'استلمنا رقم العملية، وسنؤكد حجزك بعد المراجعة وتصلك رسالة SMS. يمكنك إغلاق الصفحة.'],
+    awaiting_confirmation: ['⏳', 'استلمنا الدفع، وحجزك بانتظار التأكيد', 'سيؤكد الفندق حجزك وتصلك رسالة SMS. يمكنك إغلاق الصفحة.'],
     confirmed: ['✓', 'تم تأكيد حجزك', `${booking.facility} · ${booking.start_date}. أهلاً بك في نارسس صنعاء.`],
     expired: ['!', 'انتهت مهلة الدفع', 'تم إلغاء الحجز المؤقت. يمكنك الحجز من جديد.'],
     cancelled: ['!', 'تم إلغاء الحجز', 'للاستفسار تواصل مع الفندق على 778 880 838.'],
   };
   if (texts[s]) { [$('status-ico').textContent, $('status-title').textContent, $('status-text').textContent] = texts[s]; }
-  if (s === 'under_review') setTimeout(async () => { booking = await call('/bookings/' + encodeURIComponent(booking.code)); render(); }, 20000);
+  if (s === 'under_review' || s === 'awaiting_confirmation') setTimeout(async () => { booking = await call('/bookings/' + encodeURIComponent(booking.code)); render(); }, 20000);
 }
 init().catch(e => { if (!facilities.length) closeBooking('تعذّر تحميل المرافق، حاول بعد قليل.'); else showErr($('err1'), e.message); });
 })();

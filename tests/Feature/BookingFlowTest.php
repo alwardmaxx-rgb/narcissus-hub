@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\SmsMessage;
 use App\Models\User;
 use App\Models\Wallet;
@@ -60,8 +61,9 @@ class BookingFlowTest extends TestCase
         $this->book(['start_date' => '2027-01-14', 'end_date' => '2027-01-15'])->assertCreated();
     }
 
-    public function test_payment_goes_to_review_and_accountant_approval_confirms(): void
+    public function test_automatic_mode_confirms_when_the_accountant_approves(): void
     {
+        Setting::put(['booking_confirmation' => 'auto']);
         $code = $this->book()->json('code');
         $this->postJson("/api/bookings/{$code}/payments", ['wallet_id' => $this->jaib->id, 'transaction_ref' => 'TX1', 'amount' => 30000])
             ->assertOk()->assertJson(['status' => 'under_review', 'payment_status' => 'submitted']);
@@ -75,6 +77,74 @@ class BookingFlowTest extends TestCase
         $this->assertSame(30000, $booking->amount_paid);
         $this->assertSame(30000, $booking->remaining());
         $this->assertTrue(SmsMessage::where('event', 'confirmed')->exists());
+    }
+
+    public function test_by_default_staff_confirm_the_booking_after_the_payment(): void
+    {
+        $code = $this->book()->json('code');
+        $this->postJson("/api/bookings/{$code}/payments", ['wallet_id' => $this->jaib->id, 'transaction_ref' => 'TX1', 'amount' => 30000])->assertOk();
+        $this->actingAs(User::factory()->create(['role' => 'accountant']));
+        $this->post('/admin/payments/'.Payment::sole()->id.'/approve', ['actual_amount' => 30000])->assertRedirect();
+
+        $booking = Booking::sole();
+        $this->assertSame(BookingStatus::AwaitingConfirmation, $booking->status);
+        $this->assertSame(30000, $booking->amount_paid);
+        $this->assertFalse(SmsMessage::where('event', 'confirmed')->exists());
+        $this->getJson("/api/bookings/{$code}")->assertJson(['status' => 'awaiting_confirmation']);
+
+        // A paid booking keeps its unit for as long as staff need.
+        $this->travel(2)->days();
+        $this->artisan('bookings:expire-holds')->assertSuccessful();
+        $this->assertSame(BookingStatus::AwaitingConfirmation, $booking->fresh()->status);
+
+        $this->post("/admin/bookings/{$code}/confirm")->assertForbidden(); // the accountant only reviews payments
+        $this->actingAs(User::factory()->create(['role' => 'reception']));
+        $this->get('/admin/bookings')->assertOk()->assertSee('بانتظار التأكيد')->assertSee("/admin/bookings/{$code}/confirm");
+        $this->get("/admin/bookings/{$code}")->assertOk()->assertSee("/admin/bookings/{$code}/confirm");
+        $this->post("/admin/bookings/{$code}/confirm")->assertSessionHas('ok');
+        $this->assertSame(BookingStatus::Confirmed, $booking->fresh()->status);
+        $this->assertNotNull($booking->fresh()->confirmed_at);
+
+        // Pressing twice sends nothing twice.
+        $this->post("/admin/bookings/{$code}/confirm")->assertSessionHasErrors('booking');
+        $this->assertSame(1, SmsMessage::where('event', 'confirmed')->count());
+        $this->get("/admin/bookings/{$code}")->assertDontSee("/admin/bookings/{$code}/confirm");
+    }
+
+    public function test_staff_confirm_an_unpaid_booking_and_later_payments_keep_it_confirmed(): void
+    {
+        $code = $this->book()->json('code');
+        $this->actingAs(User::factory()->create(['role' => 'reception']));
+        $this->post("/admin/bookings/{$code}/confirm")->assertSessionHas('ok');
+        $this->post("/admin/bookings/{$code}/cash", ['amount' => 10000])->assertRedirect();
+
+        $booking = Booking::sole();
+        $this->assertSame(BookingStatus::Confirmed, $booking->status);
+        $this->assertSame(10000, $booking->amount_paid);
+    }
+
+    public function test_cancelled_or_expired_bookings_cannot_be_confirmed(): void
+    {
+        $code = $this->book()->json('code');
+        $this->postJson("/api/bookings/{$code}/payments", ['wallet_id' => $this->jaib->id, 'transaction_ref' => 'TX1', 'amount' => 30000]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->post("/admin/bookings/{$code}/cancel", ['reason' => 'بطلب الضيف']);
+        $this->post("/admin/bookings/{$code}/confirm")->assertSessionHasErrors('booking');
+        // Approving the transfer afterwards records the money without bringing the booking back.
+        $this->post('/admin/payments/'.Payment::sole()->id.'/approve');
+        $this->assertSame(BookingStatus::Cancelled, Booking::sole()->status);
+        Booking::sole()->update(['status' => 'expired']);
+        $this->post("/admin/bookings/{$code}/confirm")->assertSessionHasErrors('booking');
+    }
+
+    public function test_admin_chooses_who_confirms_from_the_integrations_page(): void
+    {
+        $this->assertFalse(Setting::autoConfirm());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get('/admin/integrations')->assertOk()->assertSee('طريقة تأكيد الحجز');
+        $this->post('/admin/integrations', ['msg_channel' => 'sms', 'booking_confirmation' => 'auto'])->assertSessionHas('ok');
+        $this->assertTrue(Setting::autoConfirm());
+        $this->post('/admin/integrations', ['msg_channel' => 'sms', 'booking_confirmation' => 'other'])->assertSessionHasErrors('booking_confirmation');
     }
 
     public function test_same_transaction_number_cannot_be_used_twice(): void

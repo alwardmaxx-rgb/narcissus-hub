@@ -15,6 +15,10 @@ void main() {
     await reception.post('/bookings/NRC-4821/ezee', {'ezee_reservation_no': '20950'});
     final linked = await booking('NRC-4821');
     expect((linked.rooms.single.number, linked.needsEzee), ('101', false));
+    expect((await booking('NRC-4822')).canConfirm, true);
+    await reception.post('/bookings/NRC-4822/confirm');
+    final confirmed = await booking('NRC-4822');
+    expect((confirmed.status, confirmed.canConfirm), ('confirmed', false));
     await reception.post('/bookings/NRC-4824/cancel', {'reason': 'بطلب الضيف'});
     expect((await booking('NRC-4824')).status, 'cancelled');
     for (final mode in ['hold', 'cash', 'arrival']) {

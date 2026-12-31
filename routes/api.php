@@ -45,6 +45,7 @@ Route::prefix('staff-app/v1')->middleware(['app.token', 'throttle:staff-api'])->
             Route::post('/bookings/{booking}/cash', [Staff\BookingController::class, 'cash']);
             Route::post('/bookings/{booking}/charge', [Staff\BookingController::class, 'charge']);
             Route::post('/bookings/{booking}/rooms', [Staff\BookingController::class, 'rooms']);
+            Route::post('/bookings/{booking}/confirm', [Staff\BookingController::class, 'confirm']);
             Route::post('/bookings/{booking}/cancel', [Staff\BookingController::class, 'cancel']);
         });
         Route::get('/bookings/{booking}', [Staff\BookingController::class, 'show']);
