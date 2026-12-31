@@ -81,6 +81,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('occasions', [OccasionController::class, 'store'])->name('occasions.store');
             Route::post('occasions/{occasion}', [OccasionController::class, 'update'])->name('occasions.update');
             Route::post('bookings/{booking}/ezee', [BookingController::class, 'linkEzee'])->name('bookings.ezee');
+            Route::post('bookings/{booking}/confirm', [BookingController::class, 'confirm'])->name('bookings.confirm');
             Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
             Route::post('bookings/{booking}/rooms', [BookingController::class, 'rooms'])->name('bookings.rooms');
             Route::post('bookings/{booking}/checkout', [BookingController::class, 'checkOut'])->name('bookings.checkout');

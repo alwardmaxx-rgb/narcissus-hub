@@ -16,6 +16,7 @@ use Throwable;
 class IntegrationController extends Controller
 {
     private const FIELDS = [
+        'booking_confirmation' => 'sometimes|required|in:manual,auto',
         'msg_channel' => 'required|in:sms,whatsapp',
         'sms_driver' => 'nullable|in:log,smsto,http',
         'sms_sender' => 'nullable|string|max:11|regex:/^[A-Za-z0-9 ]*$/',

@@ -2,8 +2,8 @@
 @section('title', 'حجز '.$booking->code)
 @section('content')
 @php($can = auth()->user()->hasPermission('bookings.manage'))
-@php($live = in_array($booking->status->value, ['pending_payment', 'under_review', 'confirmed'], true))
-@php($chip = ['confirmed' => 'c-ok', 'pending_payment' => 'c-new', 'under_review' => 'c-new', 'cancelled' => 'c-bad', 'expired' => 'c-gray'])
+@php($live = in_array($booking->status->value, \App\Enums\BookingStatus::holding(), true))
+@php($chip = ['confirmed' => 'c-ok', 'pending_payment' => 'c-new', 'under_review' => 'c-new', 'awaiting_confirmation' => 'c-new', 'cancelled' => 'c-bad', 'expired' => 'c-gray'])
 <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('admin.bookings') }}" class="muted">› رجوع</a>
 <div class="card">
   <div class="row"><b class="grow" style="font-size:18px">{{ $booking->guest_name }}</b><span class="chip {{ $chip[$booking->status->value] ?? 'c-gray' }}">{{ $booking->status->label() }}</span></div>
@@ -22,6 +22,13 @@
   </div>
   @if($booking->notes)<div class="note" style="white-space:pre-line">{{ $booking->notes }}</div>@endif
 </div>
+
+@if($can && $booking->status->canConfirm())
+<div class="card">
+  <form method="post" action="{{ route('admin.bookings.confirm', $booking) }}" onsubmit="return confirm('تأكيد الحجز وإرسال رسالة التأكيد للزائر؟')">@csrf<button class="b-ok">✓ تأكيد الحجز</button></form>
+  <div class="muted" style="margin-top:4px">@if($booking->amount_paid < $booking->amount_due_now)لم يكتمل المبلغ المطلوب بعد. @endifتصل للزائر رسالة التأكيد.</div>
+</div>
+@endif
 
 @if($can && $booking->status->value === 'confirmed')
 <div class="card">

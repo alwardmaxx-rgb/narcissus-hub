@@ -22,7 +22,7 @@ Future<void> openNewBooking(BuildContext context) async {
 Color bookingTone(BuildContext context, Booking b) => switch (b.status) {
       'confirmed' => context.tones.good,
       'pending_payment' => context.tones.wait,
-      'under_review' => context.tones.work,
+      'under_review' || 'awaiting_confirmation' => context.tones.work,
       _ => context.tones.bad,
     };
 

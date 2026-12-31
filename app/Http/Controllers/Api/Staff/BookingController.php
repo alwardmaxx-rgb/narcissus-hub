@@ -105,6 +105,13 @@ class BookingController extends Controller
         return $this->detail($request, $booking, 'تم تحديث الغرف المحجوزة.');
     }
 
+    public function confirm(Request $request, Booking $booking, DeskService $desk): JsonResponse
+    {
+        $desk->confirm($booking);
+
+        return $this->detail($request, $booking, 'تم تأكيد الحجز وإبلاغ الزائر.');
+    }
+
     public function cancel(Request $request, Booking $booking, DeskService $desk): JsonResponse
     {
         $data = $request->validate(['reason' => 'required|string|max:200']);
@@ -135,6 +142,7 @@ class BookingController extends Controller
                 'arrival_time' => $booking->arrival_time,
                 'precheckin' => $booking->precheckin_at !== null,
                 'live' => $this->isLive($booking),
+                'can_confirm' => $booking->status->canConfirm(),
                 'payments' => $booking->payments->map(fn (Payment $p): array => [
                     'id' => $p->id, 'wallet' => $p->wallet?->name ?? 'نقداً في الاستقبال', 'ref' => $p->wallet_id ? $p->transaction_ref : null,
                     'amount' => $p->amount, 'status' => $p->status, 'reviewer' => $p->reviewer?->name, 'reject_reason' => $p->reject_reason,

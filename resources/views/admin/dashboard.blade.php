@@ -13,6 +13,7 @@
   <a class="stat {{ $stats['pending_reviews'] ? 'warn' : '' }}" href="{{ route('admin.payments') }}"><b>{{ $stats['pending_reviews'] }}</b><span>دفعات بانتظار المراجعة</span></a>
   @endif
   <a class="stat" href="{{ route('admin.bookings', ['status' => 'pending_payment']) }}"><b>{{ $stats['awaiting_payment'] }}</b><span>بانتظار دفع الزائر</span></a>
+  <a class="stat {{ $stats['awaiting_confirmation'] ? 'warn' : '' }}" href="{{ route('admin.bookings', ['status' => 'awaiting_confirmation']) }}"><b>{{ $stats['awaiting_confirmation'] }}</b><span>حجوزات بانتظار تأكيدكم</span></a>
   <a class="stat {{ $stats['awaiting_ezee'] ? 'warn' : '' }}" href="{{ route('admin.bookings', ['ezee' => 'missing']) }}"><b>{{ $stats['awaiting_ezee'] }}</b><span>بانتظار الإدخال في eZee</span></a>
   <a class="stat {{ $stats['staff_tasks'] ? 'warn' : '' }}" href="{{ route('staff.tasks') }}"><b>{{ $stats['staff_tasks'] }}</b><span>مهام الطاقم المفتوحة اليوم</span></a>
   <div class="stat"><b>{{ $stats['bookings_today'] }}</b><span>حجوزات جديدة اليوم</span></div>

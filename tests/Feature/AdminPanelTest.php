@@ -74,6 +74,8 @@ class AdminPanelTest extends TestCase
         $this->assertSame('payment_request', SmsMessage::sole()->event);
 
         $this->post("/admin/bookings/{$b->code}/cash", ['amount' => 30000])->assertRedirect();
+        $this->assertSame(BookingStatus::AwaitingConfirmation, $b->fresh()->status);
+        $this->post("/admin/bookings/{$b->code}/confirm")->assertSessionHas('ok');
         $this->assertSame(BookingStatus::Confirmed, $b->fresh()->status);
         $this->post("/admin/bookings/{$b->code}/cash", ['amount' => 90000])->assertSessionHasErrors('amount');
     }

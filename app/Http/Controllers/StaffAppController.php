@@ -90,6 +90,10 @@ class StaffAppController extends Controller
         }
 
         if ($user->hasPermission('bookings.manage')) {
+            Booking::with('facility')->where('status', BookingStatus::AwaitingConfirmation)->latest('id')->limit(20)->get()
+                ->each(fn (Booking $b) => $items->push($this->item('booking', $b->id, 'حجز بانتظار تأكيدك · '.$b->code,
+                    $b->guest_name.' · '.$b->facility?->name.' · '.$b->start_date->format('m-d'),
+                    route('admin.bookings.show', $b), $b->updated_at)));
             Booking::with('facility')->where('status', BookingStatus::Confirmed)->whereNull('ezee_reservation_no')
                 ->where('confirmed_at', '>=', now()->subDays(3))->latest('id')->limit(20)->get()
                 ->each(fn (Booking $b) => $items->push($this->item('booking', $b->id, 'حجز مؤكد · '.$b->code,

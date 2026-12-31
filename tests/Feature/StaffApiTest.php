@@ -132,7 +132,7 @@ class StaffApiTest extends TestCase
         $this->as('accountant')->getJson(self::API.'/payments')->assertOk()->assertJsonCount(2, 'payments')
             ->assertJsonPath('payments.0.ref', '17981885597568')->assertJsonPath('payments.0.due', 30000);
         $this->postJson(self::API."/payments/{$first->id}/approve", ['actual_amount' => 30000])->assertOk();
-        $this->assertSame('confirmed', $booking->fresh()->status->value);
+        $this->assertSame('awaiting_confirmation', $booking->fresh()->status->value);
         // A second tap on the same payment changes nothing.
         $this->postJson(self::API."/payments/{$first->id}/approve")->assertUnprocessable();
         $this->assertSame(30000, $booking->fresh()->amount_paid);
@@ -141,6 +141,18 @@ class StaffApiTest extends TestCase
         $this->postJson(self::API."/payments/{$second->id}/reject", ['reason' => 'غير موجودة في الكشف'])->assertOk();
         $this->assertSame('pending_payment', $other->fresh()->status->value);
         $this->getJson(self::API.'/payments?show=rejected')->assertJsonPath('payments.0.reject_reason', 'غير موجودة في الكشف');
+    }
+
+    public function test_reception_is_alerted_and_confirms_a_paid_booking(): void
+    {
+        $booking = $this->booking('awaiting_confirmation');
+        $home = $this->as('reception')->getJson(self::API.'/home')->assertOk();
+        $this->assertStringContainsString('بانتظار تأكيدك', $home->json('items.0.title'));
+        $this->getJson(self::API."/bookings/{$booking->code}")->assertJsonPath('booking.can_confirm', true)->assertJsonPath('booking.live', true);
+        $this->postJson(self::API."/bookings/{$booking->code}/confirm")->assertOk()
+            ->assertJsonPath('booking.status', 'confirmed')->assertJsonPath('booking.can_confirm', false);
+        $this->postJson(self::API."/bookings/{$booking->code}/confirm")->assertUnprocessable();
+        $this->as('accountant')->postJson(self::API."/bookings/{$booking->code}/confirm")->assertForbidden();
     }
 
     public function test_reception_runs_a_stay_from_booking_to_checkout(): void

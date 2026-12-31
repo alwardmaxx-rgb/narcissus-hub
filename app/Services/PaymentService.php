@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Sms\SmsService;
@@ -61,10 +62,19 @@ class PaymentService
         $this->applyVerified($payment, $actualAmount ?? $payment->amount, 'manual', $reviewer);
     }
 
+    /** What the reviewer reads after approving a transfer. */
+    public static function approvedMessage(Payment $payment): string
+    {
+        $booking = $payment->booking()->first();
+
+        return "تم تأكيد الدفعة للحجز {$booking->code}."
+            .($booking->status === BookingStatus::AwaitingConfirmation ? ' الحجز الآن بانتظار تأكيد الاستقبال أو الإدارة.' : '');
+    }
+
     /** Cash received at reception: recorded as verified by the staff member who took it. */
     public function recordCash(Booking $booking, int $amount, User $staff): Payment
     {
-        if (! in_array($booking->status, [BookingStatus::PendingPayment, BookingStatus::UnderReview, BookingStatus::Confirmed], true)) {
+        if (! in_array($booking->status, [BookingStatus::PendingPayment, BookingStatus::UnderReview, BookingStatus::AwaitingConfirmation, BookingStatus::Confirmed], true)) {
             throw ValidationException::withMessages(['amount' => 'هذا الحجز لا يقبل دفعات.']);
         }
         if ($amount > $booking->remaining()) {
@@ -101,9 +111,14 @@ class PaymentService
         });
 
         $booking = $payment->booking->fresh();
+        if (! in_array($booking->status, [BookingStatus::PendingPayment, BookingStatus::UnderReview], true)) {
+            return; // Already confirmed or waiting for staff, or cancelled: the money is recorded, the status stays.
+        }
         if ($booking->amount_paid >= $booking->amount_due_now) {
-            if ($booking->status !== BookingStatus::Confirmed) {
+            if (Setting::autoConfirm()) {
                 $this->bookings->confirm($booking);
+            } else {
+                $booking->update(['status' => BookingStatus::AwaitingConfirmation, 'hold_expires_at' => null]);
             }
         } elseif (! $booking->payments()->where('status', 'submitted')->exists()) {
             // Partial payment: guest can send the rest before the hold expires.

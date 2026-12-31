@@ -3,6 +3,16 @@
 @section('content')
 @php($secret = fn ($key) => $masked[$key] ? 'محفوظ: '.$masked[$key].' (اتركه فارغاً للإبقاء عليه)' : 'غير محفوظ')
 <form method="post" action="{{ route('admin.integrations.update') }}">@csrf
+<div class="card" id="confirmation">
+  <h2 style="margin-top:0">✅ طريقة تأكيد الحجز</h2>
+  <div class="row"><div><label>من يؤكد الحجز بعد الدفع؟</label>
+    <select name="booking_confirmation">
+      <option value="manual" @selected($s['booking_confirmation'] !== 'auto')>يدوي: الموظف يضغط «تأكيد الحجز»</option>
+      <option value="auto" @selected($s['booking_confirmation'] === 'auto')>آلي: النظام يؤكد فور تأكيد الدفعة</option>
+    </select></div></div>
+  <p class="muted">اتركه يدوياً الآن. عند ربط المحافظ أو eZee لاحقاً غيّره إلى «آلي». الحجز الذي يسجله الموظف بنفسه نقداً أو بالدفع عند الوصول يُؤكد مباشرة في الحالتين.</p>
+</div>
+
 <div class="card">
   <h2 style="margin-top:0">🔌 ربط مزوّد الرسائل</h2>
   <p class="muted">من هنا تربط موقع الرسائل بدون تعديل ملفات. المفاتيح تُحفظ مشفّرة ولا تظهر كاملة بعد الحفظ.</p>

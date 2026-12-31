@@ -147,6 +147,8 @@ class BookingDetail extends Booking {
         notes = j['notes'] as String?,
         billTotal = j['bill_total'] as int,
         remaining = j['remaining'] as int,
+        dueNow = j['due_now'] as int? ?? 0,
+        canConfirm = j['can_confirm'] == true,
         arrivalTime = j['arrival_time'] as String?,
         precheckin = j['precheckin'] as bool,
         live = j['live'] as bool,
@@ -155,8 +157,8 @@ class BookingDetail extends Booking {
         freeRooms = _list(j['free_rooms'], RoomRef.new);
   final String source;
   final String? notes, arrivalTime;
-  final int billTotal, remaining;
-  final bool precheckin, live;
+  final int billTotal, remaining, dueNow;
+  final bool precheckin, live, canConfirm;
   final List<BookingPayment> payments;
   final List<({String description, int amount})> charges;
   final List<RoomRef> freeRooms;

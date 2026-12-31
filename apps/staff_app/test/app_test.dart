@@ -112,7 +112,7 @@ void main() {
     await tester.tap(find.text('تأكيد الدفعة'));
     await tester.pumpAndSettle();
     expect(find.text('7729310044'), findsNothing);
-    expect(find.text('تم تأكيد الدفعة للحجز NRC-4822.'), findsOneWidget);
+    expect(find.text('تم تأكيد الدفعة للحجز NRC-4822. الحجز الآن بانتظار تأكيد الاستقبال أو الإدارة.'), findsOneWidget);
   });
 
   testWidgets('reception takes a booking and checks the guest in', (tester) async {

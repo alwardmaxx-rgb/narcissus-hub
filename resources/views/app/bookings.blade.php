@@ -11,7 +11,7 @@
   <a href="?ezee=missing" @class(['on' => $tab === 'ezee'])>بانتظار eZee</a>
   <a href="?" @class(['on' => $tab === 'all'])>الكل</a>
 </div>
-@php($chip = ['confirmed' => 'c-ok', 'pending_payment' => 'c-new', 'under_review' => 'c-new', 'cancelled' => 'c-bad', 'expired' => 'c-gray'])
+@php($chip = ['confirmed' => 'c-ok', 'pending_payment' => 'c-new', 'under_review' => 'c-new', 'awaiting_confirmation' => 'c-new', 'cancelled' => 'c-bad', 'expired' => 'c-gray'])
 @forelse($bookings as $b)
   <a class="card" href="{{ route('admin.bookings.show', $b) }}" style="display:block">
     <div class="row"><b class="grow">{{ $b->code }} · {{ $b->guest_name }}</b><span class="chip {{ $chip[$b->status->value] ?? 'c-gray' }}">{{ $b->status->label() }}</span></div>

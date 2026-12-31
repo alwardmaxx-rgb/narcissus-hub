@@ -10,6 +10,12 @@
     <div><span class="muted">الفترة</span><br>{{ $booking->start_date->format('Y-m-d') }} ← {{ $booking->end_date->format('Y-m-d') }} · {{ $booking->guests }} شخص</div>
     <div><span class="muted">المبالغ</span><br>@if($booking->discount)<s class="muted">{{ number_format($booking->total + $booking->discount) }}</s> خصم {{ $booking->coupon?->percent }}% ({{ $booking->coupon?->code }}) · @endifالإجمالي {{ number_format($booking->total) }} · المطلوب الآن {{ number_format($booking->amount_due_now) }} · المدفوع {{ number_format($booking->amount_paid) }}@if($booking->charges->isNotEmpty())<br><b>فاتورة الغرفة مع الإضافات: {{ number_format($booking->billTotal()) }}</b> · المتبقي {{ number_format($booking->remaining()) }}@endif</div>
   </div>
+  @if($booking->status->canConfirm() && auth()->user()->hasPermission('bookings.manage'))
+  <form method="post" action="{{ route('admin.bookings.confirm', $booking) }}" style="margin-top:12px" onsubmit="return confirm('تأكيد الحجز وإرسال رسالة التأكيد للزائر؟')">@csrf
+    <button>✓ تأكيد الحجز</button>
+    <span class="muted">@if($booking->amount_paid < $booking->amount_due_now)لم يكتمل المبلغ المطلوب بعد، ويمكنك التأكيد رغم ذلك. @endifتصل للزائر رسالة التأكيد.</span>
+  </form>
+  @endif
   @if($booking->notes)<p><span class="muted">ملاحظات:</span> {{ $booking->notes }}</p>@endif
 </div>
 
@@ -50,7 +56,7 @@
     <p>الغرف المحجوزة لهذا الضيف:
       @forelse($booking->rooms as $r)<span class="badge confirmed">{{ $r->number }} · {{ \App\Models\Room::STATUSES[$r->status] }}</span> @empty<span class="muted">لم تُحدد بعد (تُحدد تلقائياً عند التأكيد)</span>@endforelse
     </p>
-    @if(auth()->user()->hasPermission('bookings.manage') && in_array($booking->status->value, ['pending_payment','under_review','confirmed']) && !$booking->checked_out_at)
+    @if(auth()->user()->hasPermission('bookings.manage') && in_array($booking->status->value, \App\Enums\BookingStatus::holding()) && !$booking->checked_out_at)
     <form method="post" action="{{ route('admin.bookings.rooms', $booking) }}" class="row">@csrf
       <div><label>تغيير الغرف (حتى {{ $booking->quantity }})</label>
         <select name="rooms[]" multiple size="4">@foreach($booking->rooms->merge($free)->unique('id')->sortBy('number') as $r)<option value="{{ $r->id }}" @selected($booking->rooms->contains($r))>{{ $r->number }} ({{ \App\Models\Room::STATUSES[$r->status] }})</option>@endforeach</select></div>
@@ -80,13 +86,13 @@
     <div><label>رقم حجز eZee</label><input name="ezee_reservation_no" value="{{ $booking->ezee_reservation_no }}" required></div>
     <div style="flex:0"><button>حفظ</button></div>
   </form>
-  @if(in_array($booking->status->value, ['pending_payment','under_review','confirmed']) && $booking->remaining() > 0)
+  @if(in_array($booking->status->value, \App\Enums\BookingStatus::holding()) && $booking->remaining() > 0)
   <form method="post" action="{{ route('admin.bookings.cash', $booking) }}" style="margin-top:12px" class="row">@csrf
     <div><label>تسجيل دفعة نقدية في الاستقبال (المتبقي {{ number_format($booking->remaining()) }} ريال)</label><input type="number" name="amount" min="1" max="{{ $booking->remaining() }}" value="{{ $booking->remaining() }}" required></div>
     <div style="flex:0"><button>تسجيل الدفعة</button></div>
   </form>
   @endif
-  @if(in_array($booking->status->value, ['pending_payment','under_review','confirmed']))
+  @if(in_array($booking->status->value, \App\Enums\BookingStatus::holding()))
   <form method="post" action="{{ route('admin.bookings.cancel', $booking) }}" style="margin-top:12px" class="row">@csrf
     <div><label>سبب الإلغاء</label><input name="reason" required></div>
     <div style="flex:0"><button class="danger">إلغاء الحجز</button></div>

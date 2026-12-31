@@ -49,6 +49,7 @@ class DashboardController extends Controller
             'stats' => [
                 'pending_reviews' => Payment::where('status', 'submitted')->count(),
                 'awaiting_payment' => Booking::where('status', BookingStatus::PendingPayment)->count(),
+                'awaiting_confirmation' => Booking::where('status', BookingStatus::AwaitingConfirmation)->count(),
                 'awaiting_ezee' => Booking::where('status', BookingStatus::Confirmed)->whereNull('ezee_reservation_no')->count(),
                 'revenue_today' => $revenue($today),
                 'revenue_month' => $revenue($today->startOfMonth()),

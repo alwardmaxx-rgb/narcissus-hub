@@ -143,7 +143,7 @@ class DemoApi implements StaffApi {
     };
   }
 
-  static String _bookingLabel(String s) => const {'confirmed': 'مؤكد', 'pending_payment': 'بانتظار الدفع', 'under_review': 'بانتظار مراجعة الدفع', 'cancelled': 'ملغي'}[s]!;
+  static String _bookingLabel(String s) => const {'confirmed': 'مؤكد', 'pending_payment': 'بانتظار الدفع', 'under_review': 'بانتظار مراجعة الدفع', 'awaiting_confirmation': 'بانتظار التأكيد', 'cancelled': 'ملغي'}[s]!;
 
   late final List<Json> _payments = [
     _payment(1, 'ون كاش', '7729310044', 'NRC-4822', 45000, 45000, 4),
@@ -381,6 +381,8 @@ class DemoApi implements StaffApi {
       'bill_total': bill,
       'remaining': max(0, bill - (b['amount_paid'] as int)),
       'live': live,
+      'due_now': (b['total'] as int) ~/ 2,
+      'can_confirm': live && b['status'] != 'confirmed',
       'free_rooms': live && _may('bookings.manage')
           ? [for (final r in _rooms) if (r['facility_id'] == b['facility_id'] && (r['busy_until'] == null || (b['rooms'] as List).contains(r))) r]
           : [],
@@ -413,8 +415,9 @@ class DemoApi implements StaffApi {
         p['amount'] = amount;
         line.addAll({'status': 'verified', 'amount': amount, 'reviewer': _names[role]});
         b['amount_paid'] = (b['amount_paid'] as int) + amount;
-        if (amount >= (p['due'] as int)) b.addAll({'status': 'confirmed', 'status_label': _bookingLabel('confirmed')});
-        return {'message': 'تم تأكيد الدفعة للحجز ${b['code']}.'};
+        if (amount < (p['due'] as int)) return {'message': 'تم تأكيد الدفعة للحجز ${b['code']}.'};
+        b.addAll({'status': 'awaiting_confirmation', 'status_label': _bookingLabel('awaiting_confirmation')});
+        return {'message': 'تم تأكيد الدفعة للحجز ${b['code']}. الحجز الآن بانتظار تأكيد الاستقبال أو الإدارة.'};
 
       case ['orders', final code]:
         final o = _find(_orders, 'code', code);
@@ -468,8 +471,11 @@ class DemoApi implements StaffApi {
       case 'cash':
         b['amount_paid'] = (b['amount_paid'] as int) + (body['amount'] as int);
         (b['payments'] as List).add({'wallet': 'نقداً في الاستقبال', 'ref': null, 'amount': body['amount'], 'status': 'verified', 'reviewer': _names[role], 'reject_reason': null});
-        b.addAll({'status': 'confirmed', 'status_label': _bookingLabel('confirmed')});
+        if (b['status'] != 'confirmed') b.addAll({'status': 'awaiting_confirmation', 'status_label': _bookingLabel('awaiting_confirmation')});
         return 'تم تسجيل الدفعة النقدية.';
+      case 'confirm':
+        b.addAll({'status': 'confirmed', 'status_label': _bookingLabel('confirmed')});
+        return 'تم تأكيد الحجز وإبلاغ الزائر.';
       case 'charge':
         (b['charges'] as List).add(body);
         return 'أُضيف المبلغ إلى فاتورة الغرفة.';

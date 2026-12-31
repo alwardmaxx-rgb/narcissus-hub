@@ -31,7 +31,7 @@ class PaymentController extends Controller
         $data = $request->validate(['actual_amount' => 'nullable|integer|min:1']);
         $service->approve($payment, $request->user(), $data['actual_amount'] ?? null);
 
-        return response()->json(['message' => "تم تأكيد الدفعة للحجز {$payment->booking->code}."]);
+        return response()->json(['message' => PaymentService::approvedMessage($payment)]);
     }
 
     public function reject(Request $request, Payment $payment, PaymentService $service): JsonResponse
