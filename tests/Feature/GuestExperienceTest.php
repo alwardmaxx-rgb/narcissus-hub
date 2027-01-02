@@ -305,4 +305,12 @@ class GuestExperienceTest extends TestCase
         $this->post('/admin/services', ['category' => 'food', 'name' => 'قهوة', 'price' => 700])->assertSessionHas('ok');
         $this->assertSame(2, ServiceItem::count());
     }
+
+    public function test_guest_profile_opens_with_points_history(): void
+    {
+        $guest = Guest::create(['phone' => '967771234567', 'name' => 'سالم', 'points' => 0]);
+        app(GuestService::class)->addPoints($guest, 120, 'رصيد افتتاحي');
+        $this->actingAs($this->user('reception'));
+        $this->get("/admin/guests/{$guest->id}")->assertOk()->assertSee('رصيد افتتاحي');
+    }
 }

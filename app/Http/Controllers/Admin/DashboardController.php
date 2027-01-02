@@ -34,6 +34,11 @@ class DashboardController extends Controller
 
         $revenue = fn ($from) => (int) Payment::where('status', 'verified')->where('reviewed_at', '>=', $from)->sum('amount');
 
+        // Collected per day for the last two weeks (read only, for the chart).
+        $collected = Payment::where('status', 'verified')->where('reviewed_at', '>=', $today->subDays(13))->get(['amount', 'reviewed_at'])
+            ->groupBy(fn (Payment $p) => CarbonImmutable::parse($p->reviewed_at)->toDateString())->map->sum('amount');
+        $daily = collect(range(13, 0))->map(fn (int $ago) => ['day' => $today->subDays($ago), 'amount' => (int) ($collected[$today->subDays($ago)->toDateString()] ?? 0)]);
+
         $occupancy = Facility::where('active', true)->orderBy('kind')->get()->map(function (Facility $f) use ($availability, $today) {
             $end = $f->isNightly() ? $today->addDay() : $today;
             $free = $availability->freeUnits($f, $today, $end);
@@ -46,6 +51,7 @@ class DashboardController extends Controller
             'departures' => $departures,
             'upcoming' => $upcoming,
             'occupancy' => $occupancy,
+            'daily' => $daily,
             'stats' => [
                 'pending_reviews' => Payment::where('status', 'submitted')->count(),
                 'awaiting_payment' => Booking::where('status', BookingStatus::PendingPayment)->count(),
