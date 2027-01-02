@@ -1,18 +1,19 @@
 @extends('layouts.admin')
 @section('title', 'تقويم التوفر')
 @section('content')
-<div class="row" style="align-items:center">
-  <h2 style="margin:0;flex:1">تقويم التوفر</h2>
-  <a class="btn secondary-link" style="flex:0;white-space:nowrap" href="{{ route('admin.calendar', ['from' => $from->subDays(14)->toDateString()]) }}">→ السابق</a>
-  <a class="btn secondary-link" style="flex:0;white-space:nowrap" href="{{ route('admin.calendar') }}">اليوم</a>
-  <a class="btn secondary-link" style="flex:0;white-space:nowrap" href="{{ route('admin.calendar', ['from' => $from->addDays(14)->toDateString()]) }}">التالي ←</a>
+<div class="page-head">
+  <p class="muted">الرقم هو الوحدات المتاحة. اضغط عليه لعرض حجوزات اليوم، أو على + لإضافة حجز.</p>
+  <div class="acts">
+  <a class="btn secondary" href="{{ route('admin.calendar', ['from' => $from->subDays(14)->toDateString()]) }}">@icon('prev')السابق</a>
+  <a class="btn secondary" href="{{ route('admin.calendar') }}">اليوم</a>
+  <a class="btn secondary" href="{{ route('admin.calendar', ['from' => $from->addDays(14)->toDateString()]) }}">التالي@icon('next')</a>
+  </div>
 </div>
-<p class="muted">الرقم = الوحدات المتاحة من أصل الإجمالي. اضغط على يوم لعرض حجوزاته أو لإضافة حجز.</p>
-<div style="overflow-x:auto">
+<div class="table plain">
 <table class="cal">
   <tr><th>المرفق</th>@foreach($days as $d)<th @class(['today' => $d->isToday(), 'wkend' => $d->isFriday()])>{{ $d->locale('ar')->translatedFormat('D') }}<br>{{ $d->format('m/d') }}</th>@endforeach</tr>
   @foreach($rows as $r)
-  <tr><td><b>{{ $r['facility']->name }}</b><br><span class="muted">{{ $r['facility']->units }} وحدة</span></td>
+  <tr><td><b>{{ $r['facility']->name }}</b><span class="sub">{{ $r['facility']->units }} وحدة</span></td>
     @foreach($r['free'] as $i => $free)
       @php($d = $days[$i])
       <td @class(['full' => $free === 0, 'some' => $free > 0 && $free < $r['facility']->units, 'free' => $free === $r['facility']->units])>
@@ -26,4 +27,5 @@
   @endforeach
 </table>
 </div>
+<div class="legend"><span><i style="background:#f0f8f3"></i>متاح بالكامل</span><span><i style="background:var(--warn-soft)"></i>محجوز جزئياً</span><span><i style="background:var(--bad-soft)"></i>مكتمل</span></div>
 @endsection

@@ -111,4 +111,19 @@ class AdminPanelTest extends TestCase
         Setting::put(['online_booking' => '1']);
         $this->getJson('/api/facilities')->assertJson(['online_booking' => true, 'booking_notice' => 'ملاحظة']);
     }
+
+    public function test_collected_chart_is_only_for_those_who_review_payments(): void
+    {
+        $this->actingAs($this->user('reception'));
+        $this->newBooking()->assertRedirect();
+        $this->get('/admin')->assertOk()->assertDontSee('المحصّل خلال 14 يوماً');
+        $this->actingAs($this->user('accountant'));
+        $this->get('/admin')->assertOk()->assertSee('المحصّل خلال 14 يوماً')->assertSee('60,000 ريال');
+    }
+
+    public function test_menu_shows_only_what_the_role_may_open(): void
+    {
+        $this->actingAs($this->user('restaurant'));
+        $this->get('/admin/orders')->assertOk()->assertSee(route('admin.menu'))->assertDontSee(route('admin.payments'))->assertDontSee(route('admin.users'));
+    }
 }
