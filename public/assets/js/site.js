@@ -143,3 +143,37 @@
     }
   }).catch(function () {});
 })();
+
+/* What each room, suite or chalet has, offers and asks of guests: written in /admin/facilities */
+(function () {
+  var d = document, slots = d.querySelectorAll('[data-facilities]');
+  if (!slots.length || !window.fetch) return;
+  var titles = { components: 'المكونات', services: 'الخدمات', instructions: 'التعليمات' };
+  function el(tag, cls, text) { var e = d.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  fetch('/api/facilities', { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+    if (!data) return;
+    slots.forEach(function (slot) {
+      var kinds = slot.getAttribute('data-facilities').split(','), cards = el('div', 'fcards');
+      data.facilities.forEach(function (f) {
+        var info = el('div', 'finfo');
+        Object.keys(titles).forEach(function (k) {
+          if (!f.content || !f.content[k] || !f.content[k].length) return;
+          var box = el('div', k), ul = el('ul');
+          f.content[k].forEach(function (t) { ul.appendChild(el('li', '', t)); });
+          box.appendChild(el('b', '', titles[k])); box.appendChild(ul); info.appendChild(box);
+        });
+        if (kinds.indexOf(f.kind) < 0 || !info.children.length) return;
+        var card = el('article', 'fcard'), top = el('div', 'fcard-top'), a = el('a', 'btn btn-gold', 'احجز الآن');
+        a.href = '/booking?facility=' + f.id;
+        top.appendChild(el('h3', '', f.name)); top.appendChild(a); card.appendChild(top);
+        if (f.description) card.appendChild(el('p', 'note', f.description)).style.margin = '-6px 0 16px';
+        card.appendChild(info); cards.appendChild(card);
+      });
+      if (!cards.children.length) return;
+      var sec = el('section', 'sec'), wrap = el('div', 'wrap'), head = el('div', 'sec-head center');
+      head.appendChild(el('div', 'kicker', 'قبل أن تحجز'));
+      head.appendChild(el('h2', 'display', 'المكونات والخدمات والتعليمات'));
+      wrap.appendChild(head); wrap.appendChild(cards); sec.appendChild(wrap); slot.appendChild(sec);
+    });
+  }).catch(function () {});
+})();

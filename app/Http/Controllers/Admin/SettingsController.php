@@ -32,8 +32,19 @@ class SettingsController extends Controller
             'deposit_percent' => 'required|integer|min:1|max:100',
             'max_guests' => 'nullable|integer|min:1',
             'active' => 'required|boolean',
-        ]);
-        $facility ? $facility->update($data) : Facility::create($data);
+            'content' => 'array',
+            'content.*' => 'nullable|string|max:5000',
+        ], ['content.*.max' => 'النص طويل جداً. اختصر المكونات أو الخدمات أو التعليمات.']);
+        $content = $data['content'] ?? [];
+        unset($data['content']);
+        if ($facility) {
+            $facility->update($data);
+        } else {
+            $facility = Facility::create($data);
+        }
+        if ($content) {
+            $facility->saveContent($content);
+        }
 
         return back()->with('ok', 'تم الحفظ.');
     }

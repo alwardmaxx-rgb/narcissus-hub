@@ -10,6 +10,16 @@
   @if($staying && \App\Models\Setting::get('wifi_password'))<p style="margin:8px 0 0">📶 كلمة سر الواي فاي: <b dir="ltr">{{ \App\Models\Setting::get('wifi_password') }}</b></p>@endif
 </div>
 
+@php($content = array_filter($booking->facility->content()))
+@if($content && in_array($booking->status->value, ['confirmed', 'awaiting_confirmation', 'under_review']) && !$booking->checked_out_at)
+<div class="card" id="facility-info">
+  @foreach($content as $section => $lines)
+    <h2 @style(['margin-top:14px' => !$loop->first])>{{ \App\Models\Facility::CONTENT[$section] }}</h2>
+    <ul style="margin:0;padding-inline-start:20px">@foreach($lines as $line)<li>{{ $line }}</li>@endforeach</ul>
+  @endforeach
+</div>
+@endif
+
 @if($booking->status->value === 'confirmed' && !$booking->checked_in_at && !$booking->checked_out_at && $booking->start_date->gte(today()))
 <div class="card">
   <h2>⏱️ سجّل دخولك مسبقاً</h2>
