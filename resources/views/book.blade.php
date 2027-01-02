@@ -38,6 +38,7 @@
    <div class="grid2">
     <label class="fld full"><span>المرفق</span><select id="facility"></select></label>
     <p class="note full" id="facility-desc" style="grid-column:1/-1;margin-top:-6px"></p>
+    <div class="finfo full" id="facility-info" style="grid-column:1/-1" hidden></div>
     <label class="fld"><span id="start-label">تاريخ الوصول</span><input type="date" id="start" required></label>
     <label class="fld" id="end-wrap"><span>تاريخ المغادرة</span><input type="date" id="end"></label>
     <label class="fld"><span>العدد (غرف/وحدات)</span><input type="number" id="quantity" min="1" value="1"></label>
@@ -83,6 +84,7 @@
    <div class="ico" id="status-ico">✓</div>
    <h2 class="display" style="font-size:28px" id="status-title"></h2>
    <p id="status-text" style="color:var(--muted)"></p>
+   <div class="finfo" id="status-info" style="text-align:right;margin:16px 0" hidden></div>
    <p class="note">رقم حجزك: <b id="code2" dir="ltr"></b> · احتفظ به للمراجعة.</p>
   </div>
  </div>
@@ -106,6 +108,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qs = new URLSearchParams(location.search);
 const units = {night: 'لليلة', day: 'لليوم', person: 'للشخص'};
+const infoTitles = @json(\App\Models\Facility::CONTENT);
+// Lists the hotel writes in /admin/facilities. Empty ones are left out.
+function showInfo(el, content) {
+  const parts = Object.entries(infoTitles).filter(([k]) => content[k]?.length);
+  el.innerHTML = parts.map(([k, t]) => `<div class="${k}"><b>${esc(t)}</b><ul>${content[k].map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+  el.hidden = !parts.length;
+}
 let facilities = [], wallets = [], booking = null;
 
 async function call(path, opts = {}) {
@@ -164,7 +173,7 @@ async function init() {
   $('start').value = qs.get('checkin') >= today ? qs.get('checkin') : today;
   if (qs.get('checkout') > $('start').value) $('end').value = qs.get('checkout');
   if (parseInt(qs.get('guests'))) $('guests').value = parseInt(qs.get('guests'));
-  const pre = pickFromType(qs.get('type'));
+  const pre = facilities.find(f => f.id == qs.get('facility')) || pickFromType(qs.get('type'));
   if (pre) $('facility').value = pre.id;
   onFacility();
 
@@ -174,6 +183,7 @@ async function init() {
 function onFacility() {
   const f = current(); if (!f) return;
   $('facility-desc').textContent = (f.description ? f.description + ' ' : '') + `السعر: ${fmt(f.price)} ريال ${units[f.price_unit] ?? ''}` + (f.deposit_percent < 100 ? `، والمطلوب الآن عربون ${f.deposit_percent}% فقط.` : '.');
+  showInfo($('facility-info'), f.content);
   $('end-wrap').hidden = f.price_unit !== 'night';
   $('start-label').textContent = f.price_unit === 'night' ? 'تاريخ الوصول' : 'التاريخ';
   if (f.price_unit === 'night' && (!$('end').value || $('end').value <= $('start').value)) {
@@ -251,6 +261,7 @@ function render() {
     cancelled: ['!', 'تم إلغاء الحجز', 'للاستفسار تواصل مع الفندق على 778 880 838.'],
   };
   if (texts[s]) { [$('status-ico').textContent, $('status-title').textContent, $('status-text').textContent] = texts[s]; }
+  showInfo($('status-info'), {instructions: s === 'expired' || s === 'cancelled' ? [] : booking.instructions});
   if (s === 'under_review' || s === 'awaiting_confirmation') setTimeout(async () => { booking = await call('/bookings/' + encodeURIComponent(booking.code)); render(); }, 20000);
 }
 init().catch(e => { if (!facilities.length) closeBooking('تعذّر تحميل المرافق، حاول بعد قليل.'); else showErr($('err1'), e.message); });

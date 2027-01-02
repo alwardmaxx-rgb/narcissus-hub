@@ -307,3 +307,17 @@ section{position:relative}
 .menu-open .hdr{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--ink)}
 .menu-open{overflow:hidden}
 .ring-stage{height:min(440px,72vw)}
+
+/* Facility contents written in /admin/facilities: booking page and the rooms, chalets, resort and offers pages */
+.finfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px 26px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px}
+.finfo[hidden]{display:none}
+.finfo b{display:block;color:var(--gold);font-size:16px;margin-bottom:6px}
+.finfo ul{list-style:none;margin:0;padding:0}
+.finfo li{position:relative;padding-inline-start:20px;margin-bottom:5px;line-height:1.7;overflow-wrap:anywhere}
+.finfo li:before{content:"✓";position:absolute;inset-inline-start:0;color:var(--gold);font-weight:700}
+.finfo .instructions li:before{content:"•"}
+.fcards{display:grid;gap:22px}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,32px)}
+.fcard-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.fcard-top h3{font-family:Amiri,serif;font-size:27px}
+.fcard .finfo{border:0;padding:0}

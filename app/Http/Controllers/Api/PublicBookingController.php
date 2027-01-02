@@ -43,6 +43,7 @@ class PublicBookingController extends Controller
                     'id' => $f->id, 'kind' => $f->kind, 'kind_label' => Facility::KINDS[$f->kind] ?? $f->kind,
                     'name' => $f->name, 'description' => $f->description, 'price' => $f->price,
                     'price_unit' => $f->price_unit, 'deposit_percent' => $f->deposit_percent, 'max_guests' => $f->max_guests,
+                    'content' => $f->content(),
                 ]),
             'wallets' => Wallet::where('active', true)->get(['id', 'code', 'name', 'merchant_number', 'merchant_name']),
         ]);
@@ -133,6 +134,7 @@ class PublicBookingController extends Controller
             'status' => $booking->status->value,
             'status_label' => $booking->status->label(),
             'facility' => $booking->facility->name,
+            'instructions' => $booking->facility->content()['instructions'],
             'start_date' => $booking->start_date->toDateString(),
             'end_date' => $booking->end_date->toDateString(),
             'total' => $booking->total,
